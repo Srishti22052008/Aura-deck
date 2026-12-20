@@ -1,0 +1,2048 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Aura Deck — AI Flashcard Reel &amp; Quiz Mode</title>
+  <meta name="description" content="Turn any topic or syllabus into an AI Flashcard Reel and Interactive Quiz Mode." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --void: #090814;
+      --surface: #131126;
+      --surface-elevated: #1C1836;
+      --outline: #332D5C;
+      --purple: #9D4EDD;
+      --purple-bright: #C77DFF;
+      --cyan: #00F5D4;
+      --cyan-bright: #72EFDD;
+      --coral: #FF5E7E;
+      --amber: #FFD166;
+      --emerald: #2EC4B6;
+      --ink: #F7F7FF;
+      --ink-muted: #B5B2D6;
+      --ink-subtle: #7B76A3;
+      --font-display: 'Space Grotesk', system-ui, -apple-system, sans-serif;
+      --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      height: 100%;
+      background: var(--void);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      overflow: hidden;
+    }
+
+    button, input, textarea { font-family: inherit; color: inherit; }
+    button {
+      cursor: pointer;
+      border: none;
+      background: none;
+      transition: transform 0.14s ease, opacity 0.14s ease, border-color 0.2s ease, background 0.2s ease;
+    }
+    button:active:not(:disabled) { transform: scale(0.97); }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+    button:focus-visible, input:focus-visible, textarea:focus-visible, a:focus-visible {
+      outline: 2px solid var(--cyan);
+      outline-offset: 2px;
+    }
+
+    .font-mono-aura { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+    /* Ambient Orbs */
+    .ambient-bg { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
+    .orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(70px);
+      opacity: 0.28;
+      animation: orbFloat 12s ease-in-out infinite alternate;
+    }
+    .orb-purple {
+      width: 460px; height: 460px; top: -80px; left: -100px;
+      background: radial-gradient(circle, var(--purple), transparent 70%);
+    }
+    .orb-cyan {
+      width: 420px; height: 420px; bottom: -90px; right: -90px;
+      background: radial-gradient(circle, var(--cyan), transparent 70%);
+      animation-delay: -5s;
+    }
+    @keyframes orbFloat {
+      from { transform: translate(0, 0) scale(1); }
+      to { transform: translate(45px, -35px) scale(1.1); }
+    }
+    @media (prefers-reduced-motion: reduce) { .orb { animation: none; } }
+
+    /* App Shell */
+    .app-shell {
+      position: relative;
+      z-index: 1;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .screen { display: none; width: 100%; height: 100%; flex-direction: column; align-items: center; }
+    .screen.active { display: flex; }
+
+    /* Top Bar */
+    .top-bar {
+      width: 100%;
+      max-width: 600px;
+      padding: 12px 16px 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .segmented-pill {
+      display: flex;
+      align-items: center;
+      background: rgba(19, 17, 38, 0.9);
+      border: 1px solid rgba(51, 45, 92, 0.9);
+      border-radius: 999px;
+      padding: 3px;
+      flex: 1;
+      max-width: 310px;
+    }
+    .pill-tab {
+      flex: 1;
+      height: 40px;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink-muted);
+      padding: 0 10px;
+      white-space: nowrap;
+    }
+    .pill-tab.active {
+      background: linear-gradient(90deg, var(--purple), var(--cyan));
+      color: var(--void);
+      font-weight: 700;
+    }
+
+    .icon-circle-btn {
+      position: relative;
+      width: 44px; height: 44px;
+      border-radius: 50%;
+      background: rgba(19, 17, 38, 0.9);
+      border: 1px solid var(--outline);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      color: var(--ink);
+    }
+    .icon-circle-btn.cyan-ring { border-color: rgba(0, 245, 212, 0.65); color: var(--cyan); }
+    .badge-dot {
+      position: absolute;
+      top: -3px; right: -3px;
+      min-width: 19px; height: 19px;
+      padding: 0 5px;
+      border-radius: 999px;
+      background: var(--cyan);
+      color: var(--void);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Composer */
+    .composer-scroll {
+      width: 100%;
+      max-width: 600px;
+      flex: 1;
+      overflow-y: auto;
+      padding: 8px 20px 28px;
+      scrollbar-width: thin;
+      scrollbar-color: var(--outline) transparent;
+    }
+    .brand-row { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+    .brand-logo {
+      width: 48px; height: 48px;
+      border-radius: 14px;
+      border: 1px solid rgba(0, 245, 212, 0.5);
+      background: linear-gradient(135deg, #1a103d, #0a2a38);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 0 20px rgba(157, 78, 221, 0.25);
+    }
+    .brand-title { font-family: var(--font-display); font-size: 17px; font-weight: 700; }
+    .brand-tagline { font-family: var(--font-mono); font-size: 11px; color: var(--cyan); }
+
+    h1.hero-title {
+      font-family: var(--font-display);
+      font-size: clamp(26px, 5vw, 32px);
+      line-height: 1.15;
+      letter-spacing: -0.02em;
+      text-wrap: balance;
+      margin-bottom: 8px;
+    }
+    .hero-sub { font-size: 14px; line-height: 1.5; color: var(--ink-muted); margin-bottom: 14px; }
+
+    /* Language Card */
+    .lang-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 14px;
+      border-radius: 20px;
+      background: rgba(19, 17, 38, 0.85);
+      border: 1px solid var(--outline);
+      margin-bottom: 16px;
+    }
+    .lang-card.hinglish { border-color: rgba(255, 209, 102, 0.55); }
+    .lang-info { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .lang-title { font-size: 14px; font-weight: 600; }
+    .lang-sub { font-family: var(--font-mono); font-size: 11px; color: var(--ink-muted); }
+    .lang-card.hinglish .lang-sub { color: var(--amber); }
+    .lang-toggle {
+      display: flex;
+      background: rgba(9, 8, 20, 0.85);
+      border: 1px solid var(--outline);
+      border-radius: 999px;
+      padding: 3px;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+    .lang-pill {
+      padding: 7px 13px;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink-muted);
+    }
+    .lang-pill.active-en {
+      background: linear-gradient(90deg, var(--purple), var(--cyan));
+      color: var(--void);
+      font-weight: 700;
+    }
+    .lang-pill.active-hi {
+      background: linear-gradient(90deg, var(--coral), var(--amber));
+      color: var(--void);
+      font-weight: 700;
+    }
+
+    /* Prompt Box & Quick Sparks */
+    .prompt-box {
+      width: 100%;
+      min-height: 138px;
+      padding: 16px;
+      border-radius: 22px;
+      background: rgba(19, 17, 38, 0.85);
+      border: 1.5px solid var(--outline);
+      color: var(--ink);
+      font-size: 15px;
+      line-height: 1.5;
+      resize: vertical;
+      outline: none;
+      transition: border-color 0.2s ease;
+    }
+    .prompt-box:focus { border-color: var(--cyan); }
+    .prompt-box::placeholder { color: rgba(181, 178, 214, 0.55); }
+
+    .sparks-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin: 14px 0 10px;
+    }
+    .section-label {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: var(--cyan);
+    }
+    .sparks-wrap { display: flex; flex-wrap: wrap; gap: 8px; }
+    .spark-chip {
+      padding: 9px 14px;
+      border-radius: 999px;
+      background: var(--surface-elevated);
+      border: 1px solid rgba(157, 78, 221, 0.42);
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--ink);
+    }
+    .spark-chip:hover { border-color: var(--cyan); }
+
+    /* Dropzone */
+    .dropzone {
+      border-radius: 22px;
+      border: 1.5px dashed rgba(0, 245, 212, 0.55);
+      background: rgba(19, 17, 38, 0.8);
+      padding: 20px;
+      text-align: center;
+      margin-bottom: 12px;
+    }
+    .dropzone-icon {
+      width: 52px; height: 52px;
+      border-radius: 50%;
+      background: rgba(157, 78, 221, 0.2);
+      color: var(--cyan);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 10px;
+    }
+    .dropzone-actions { display: flex; gap: 10px; margin-top: 14px; }
+    .attach-btn {
+      flex: 1;
+      height: 44px;
+      border-radius: 14px;
+      background: var(--surface-elevated);
+      border: 1px solid var(--outline);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .attached-preview { display: flex; align-items: center; gap: 12px; text-align: left; }
+    .attached-thumb {
+      width: 64px; height: 64px;
+      border-radius: 12px;
+      overflow: hidden;
+      background: rgba(255, 94, 126, 0.2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .error-banner {
+      margin-top: 14px;
+      padding: 13px 14px;
+      border-radius: 16px;
+      background: rgba(255, 94, 126, 0.14);
+      border: 1px solid rgba(255, 94, 126, 0.48);
+      color: var(--coral);
+      font-size: 13.5px;
+      line-height: 1.45;
+    }
+
+    /* CTAs */
+    .cta-stack { margin-top: 18px; display: flex; flex-direction: column; gap: 10px; }
+    .btn-primary-grad {
+      width: 100%;
+      height: 54px;
+      border-radius: 20px;
+      background: linear-gradient(90deg, var(--purple), var(--cyan), var(--amber));
+      color: var(--void);
+      font-family: var(--font-display);
+      font-size: 16px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      box-shadow: 0 10px 28px rgba(0, 245, 212, 0.16);
+    }
+    .btn-primary-grad.compact {
+      width: auto;
+      height: 44px;
+      padding: 0 18px;
+      border-radius: 14px;
+      font-size: 14px;
+    }
+    .btn-primary-grad.quiz-nav {
+      width: auto;
+      height: 42px;
+      padding: 0 18px;
+      border-radius: 14px;
+      font-size: 13.5px;
+    }
+    .btn-quiz {
+      width: 100%;
+      height: 50px;
+      border-radius: 18px;
+      background: rgba(19, 17, 38, 0.92);
+      border: 1.5px solid rgba(0, 245, 212, 0.55);
+      color: var(--ink);
+      font-size: 14.5px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    .btn-studio {
+      width: 100%;
+      height: 46px;
+      border-radius: 16px;
+      background: rgba(28, 24, 54, 0.85);
+      border: 1px solid rgba(0, 245, 212, 0.45);
+      color: var(--cyan);
+      font-size: 13.5px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .quiz-config-card {
+      padding: 13px 14px;
+      border-radius: 18px;
+      background: rgba(19, 17, 38, 0.78);
+      border: 1px solid var(--outline);
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+    .quiz-config-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+    }
+    .quiz-config-header .left { color: var(--cyan); font-weight: 700; flex-shrink: 0; }
+    .quiz-config-header .right { color: var(--amber); text-align: right; }
+    .quiz-chip-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .quiz-chip {
+      padding: 6px 12px;
+      min-height: 34px;
+      border-radius: 999px;
+      background: rgba(9, 8, 20, 0.65);
+      border: 1px solid var(--outline);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--ink-muted);
+    }
+    .quiz-chip.active { background: rgba(0, 245, 212, 0.16); border-color: var(--cyan); color: var(--cyan); font-weight: 700; }
+    .quiz-chip.active-purple { background: rgba(157, 78, 221, 0.24); border-color: var(--purple-bright); color: var(--ink); font-weight: 700; }
+
+    .mini-action-btn {
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid var(--outline);
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .compact-input {
+      flex: 1;
+      height: 40px;
+      padding: 0 12px;
+      border-radius: 12px;
+      background: var(--surface);
+      border: 1px solid var(--outline);
+      color: var(--ink);
+      font-size: 13px;
+      outline: none;
+    }
+    .compact-input:focus { border-color: var(--cyan); }
+
+    .engine-row { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .engine-label { font-family: var(--font-mono); font-size: 10.5px; color: var(--ink-muted); flex-shrink: 0; }
+    .engine-chip {
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: rgba(9, 8, 20, 0.65);
+      border: 1px solid var(--outline);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-muted);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .engine-chip.active { background: rgba(0, 245, 212, 0.18); border-color: var(--cyan); color: var(--cyan); font-weight: 700; }
+
+    /* Reel Feed */
+    .reel-frame { position: relative; width: 100%; max-width: 520px; height: 100%; overflow: hidden; background: var(--void); }
+    @media (min-width: 720px) {
+      .reel-frame {
+        margin: 12px 0;
+        height: calc(100% - 24px);
+        border-radius: 32px;
+        border: 1px solid var(--outline);
+      }
+    }
+    .reel-top-overlay {
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      z-index: 10;
+      padding: 14px 14px 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: linear-gradient(to bottom, rgba(9, 8, 20, 0.86), transparent);
+    }
+    .create-new-pill {
+      height: 42px;
+      padding: 0 14px;
+      border-radius: 999px;
+      background: rgba(19, 17, 38, 0.88);
+      border: 1px solid rgba(0, 245, 212, 0.55);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .topic-pill {
+      flex: 1;
+      text-align: center;
+      padding: 7px 12px;
+      border-radius: 999px;
+      background: rgba(9, 8, 20, 0.65);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--ink-muted);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .reel-pager { height: 100%; width: 100%; overflow-y: auto; scroll-snap-type: y mandatory; scrollbar-width: none; outline: none; }
+    .reel-pager::-webkit-scrollbar { display: none; }
+    .reel-card {
+      position: relative;
+      height: 100%;
+      width: 100%;
+      scroll-snap-align: start;
+      scroll-snap-stop: always;
+      padding: 76px 72px 34px 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      overflow-y: auto;
+    }
+    .card-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      align-self: flex-start;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      background: rgba(0, 245, 212, 0.14);
+      border: 1px solid rgba(0, 245, 212, 0.45);
+      color: var(--cyan);
+      margin-bottom: 12px;
+    }
+    .card-badge.amber { background: rgba(255, 209, 102, 0.14); border-color: rgba(255, 209, 102, 0.45); color: var(--amber); }
+    .card-badge.coral { background: rgba(255, 94, 126, 0.14); border-color: rgba(255, 94, 126, 0.45); color: var(--coral); }
+    .card-badge.purple { background: rgba(157, 78, 221, 0.18); border-color: rgba(199, 125, 255, 0.5); color: var(--purple-bright); }
+    .card-headline { font-family: var(--font-display); font-size: clamp(23px, 4.8vw, 29px); line-height: 1.18; margin-bottom: 12px; }
+    .card-body { font-size: 15.5px; line-height: 1.58; color: var(--ink-muted); }
+
+    .bullet-list { display: flex; flex-direction: column; gap: 10px; margin-top: 6px; }
+    .bullet-item { padding: 12px 14px; border-radius: 16px; background: rgba(19, 17, 38, 0.78); border: 1px solid var(--outline); }
+    .bullet-item h4 { font-size: 14px; color: var(--cyan); margin-bottom: 4px; }
+    .bullet-item p { font-size: 13.5px; line-height: 1.45; color: var(--ink-muted); }
+
+    .terms-wrap { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+    .term-chip {
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(157, 78, 221, 0.2);
+      border: 1px solid rgba(199, 125, 255, 0.45);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--ink);
+    }
+
+    .wisdom-box {
+      margin: 12px 0;
+      padding: 14px;
+      border-radius: 18px;
+      background: linear-gradient(135deg, rgba(255, 209, 102, 0.12), rgba(255, 94, 126, 0.1));
+      border: 1px solid rgba(255, 209, 102, 0.48);
+    }
+    .wisdom-kind { font-family: var(--font-mono); font-size: 10.5px; font-weight: 700; color: var(--amber); margin-bottom: 6px; }
+    .wisdom-quote { font-size: 15px; font-weight: 600; line-height: 1.48; color: var(--ink); white-space: pre-line; }
+    .wisdom-btns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+    .wisdom-btn {
+      padding: 6px 11px;
+      border-radius: 999px;
+      background: rgba(19, 17, 38, 0.85);
+      border: 1px solid var(--outline);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--cyan);
+    }
+
+    .quiz-block { margin-top: 8px; }
+    .quiz-q { font-size: 15.5px; font-weight: 600; line-height: 1.45; margin-bottom: 10px; }
+    .quiz-opt {
+      width: 100%;
+      text-align: left;
+      padding: 11px 14px;
+      border-radius: 14px;
+      background: rgba(19, 17, 38, 0.82);
+      border: 1px solid var(--outline);
+      margin-bottom: 8px;
+      font-size: 14px;
+    }
+    .quiz-opt.correct { background: rgba(46, 196, 182, 0.2); border-color: var(--emerald); color: var(--ink); }
+    .quiz-opt.wrong { background: rgba(255, 94, 126, 0.2); border-color: var(--coral); }
+    .quiz-exp { font-size: 13px; color: var(--cyan-bright); margin-top: 4px; line-height: 1.45; }
+
+    /* Right Floating Rail */
+    .reel-rail {
+      position: absolute;
+      right: 12px;
+      bottom: 34px;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+    .rail-btn-wrap { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+    .rail-btn {
+      width: 46px; height: 46px;
+      border-radius: 50%;
+      background: rgba(19, 17, 38, 0.88);
+      border: 1px solid var(--outline);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .rail-btn.active { border-color: var(--cyan); color: var(--cyan); background: rgba(0, 245, 212, 0.16); }
+    .rail-btn.saved { border-color: var(--amber); color: var(--amber); }
+    .rail-label { font-family: var(--font-mono); font-size: 10px; color: var(--ink-muted); }
+
+    .reel-dots {
+      position: absolute;
+      right: 6px;
+      top: 50%;
+      transform: translateY(-50%);
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      z-index: 9;
+    }
+    .reel-dot { width: 4px; height: 8px; border-radius: 999px; background: rgba(181, 178, 214, 0.3); transition: all 0.2s ease; }
+    .reel-dot.active { height: 20px; background: var(--cyan); }
+
+    /* Overlays */
+    .overlay-screen { position: fixed; inset: 0; z-index: 30; background: var(--void); display: none; flex-direction: column; align-items: center; }
+    .overlay-screen.active { display: flex; }
+
+    .quiz-stage {
+      position: relative;
+      width: 100%;
+      max-width: 560px;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: radial-gradient(circle at 20% 10%, rgba(157, 78, 221, 0.16), var(--void) 60%);
+    }
+    @media (min-width: 720px) {
+      .quiz-stage {
+        margin: 14px 0;
+        height: calc(100% - 28px);
+        border-radius: 28px;
+        border: 1px solid var(--outline);
+      }
+    }
+    .quiz-header {
+      padding: 14px 16px 10px;
+      border-bottom: 1px solid rgba(51, 45, 92, 0.65);
+      background: rgba(14, 12, 29, 0.9);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .quiz-hud-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .quiz-pill-badge {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      border: 1px solid var(--outline);
+      background: rgba(19, 17, 38, 0.9);
+    }
+    .quiz-pill-badge.streak { border-color: rgba(255, 209, 102, 0.55); color: var(--amber); background: rgba(255, 209, 102, 0.12); }
+    .quiz-pill-badge.score { border-color: rgba(0, 245, 212, 0.55); color: var(--cyan); background: rgba(0, 245, 212, 0.12); }
+    .quiz-progress-track { width: 100%; height: 6px; border-radius: 999px; background: rgba(51, 45, 92, 0.65); overflow: hidden; }
+    .quiz-progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--purple), var(--cyan)); transition: width 0.25s ease; }
+    .quiz-body { flex: 1; overflow-y: auto; padding: 18px 16px 22px; display: flex; flex-direction: column; gap: 14px; }
+    .quiz-q-card { padding: 16px; border-radius: 20px; background: rgba(19, 17, 38, 0.88); border: 1px solid var(--outline); }
+    .quiz-q-text { font-family: var(--font-display); font-size: 19px; line-height: 1.38; margin-top: 8px; }
+    .quiz-options-col { display: flex; flex-direction: column; gap: 10px; }
+    .quiz-option-row {
+      width: 100%;
+      min-height: 54px;
+      padding: 12px 14px;
+      border-radius: 16px;
+      background: rgba(19, 17, 38, 0.85);
+      border: 1px solid var(--outline);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-align: left;
+      font-size: 14.5px;
+      line-height: 1.4;
+    }
+    .quiz-option-row:hover:not(:disabled) { border-color: rgba(0, 245, 212, 0.55); }
+    .quiz-option-row.correct { background: rgba(46, 196, 182, 0.18); border-color: var(--emerald); }
+    .quiz-option-row.wrong { background: rgba(255, 94, 126, 0.18); border-color: var(--coral); }
+    .quiz-letter-badge {
+      width: 30px; height: 30px;
+      border-radius: 9px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      background: rgba(9, 8, 20, 0.75);
+      border: 1px solid var(--outline);
+      color: var(--ink-muted);
+    }
+    .quiz-option-row.correct .quiz-letter-badge { background: var(--emerald); color: var(--void); border-color: var(--emerald); }
+    .quiz-option-row.wrong .quiz-letter-badge { background: var(--coral); color: var(--void); border-color: var(--coral); }
+    .quiz-feedback-box {
+      padding: 14px;
+      border-radius: 16px;
+      background: rgba(19, 17, 38, 0.92);
+      border: 1px solid rgba(0, 245, 212, 0.4);
+      font-size: 13.5px;
+      line-height: 1.5;
+      color: var(--ink-muted);
+    }
+    .quiz-feedback-box.wrong { border-color: rgba(255, 94, 126, 0.5); }
+    .quiz-footer {
+      padding: 12px 16px 16px;
+      border-top: 1px solid rgba(51, 45, 92, 0.65);
+      background: rgba(14, 12, 29, 0.96);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .quiz-result-hero {
+      padding: 20px 16px;
+      border-radius: 22px;
+      background: rgba(19, 17, 38, 0.92);
+      border: 1px solid rgba(0, 245, 212, 0.4);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 10px;
+    }
+    .quiz-result-ring {
+      width: 94px; height: 94px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle, rgba(0, 245, 212, 0.16), rgba(157, 78, 221, 0.18));
+      border: 3px solid var(--cyan);
+      font-family: var(--font-display);
+      font-size: 26px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+    .quiz-review-card {
+      padding: 13px 14px;
+      border-radius: 16px;
+      background: rgba(19, 17, 38, 0.78);
+      border: 1px solid var(--outline);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .quiz-review-card.correct { border-color: rgba(46, 196, 182, 0.55); }
+    .quiz-review-card.wrong { border-color: rgba(255, 94, 126, 0.55); }
+
+    /* Photo Studio */
+    .studio-shell { width: 100%; max-width: 680px; height: 100%; display: flex; flex-direction: column; }
+    .studio-header {
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--outline);
+      gap: 8px;
+    }
+    .studio-title-wrap { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .studio-title-text { min-width: 0; }
+    .studio-title-main { font-family: var(--font-display); font-size: 15px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .studio-title-sub { font-family: var(--font-mono); font-size: 11px; color: var(--cyan); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .studio-feed { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+    .studio-msg { padding: 12px 14px; border-radius: 18px; background: var(--surface); border: 1px solid var(--outline); max-width: 90%; }
+    .studio-msg.user { align-self: flex-end; background: rgba(157, 78, 221, 0.18); border-color: rgba(199, 125, 255, 0.45); }
+    .studio-msg img { margin-top: 8px; width: 100%; max-height: 360px; object-fit: contain; border-radius: 14px; background: #070611; }
+    .studio-composer { padding: 12px 16px 18px; border-top: 1px solid var(--outline); background: rgba(19, 17, 38, 0.94); }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed; inset: 0; z-index: 60;
+      background: rgba(4, 3, 10, 0.78);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+    .modal-backdrop.active { display: flex; }
+    .modal-card {
+      width: 100%; max-width: 440px; max-height: 82vh; overflow-y: auto;
+      background: var(--surface);
+      border: 1px solid var(--outline);
+      border-radius: 24px;
+      padding: 20px;
+    }
+    .saved-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px;
+      border-radius: 16px;
+      background: var(--surface-elevated);
+      border: 1px solid var(--outline);
+      margin-top: 10px;
+    }
+
+    /* Toast & Spinner */
+    .toast {
+      position: fixed; bottom: 24px; left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      z-index: 90;
+      background: var(--surface-elevated);
+      border: 1px solid var(--cyan);
+      color: var(--ink);
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.22s ease;
+      max-width: 90vw;
+      text-align: center;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    .spinner {
+      width: 18px; height: 18px;
+      border: 2.5px solid rgba(255, 255, 255, 0.25);
+      border-top-color: currentColor;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      display: inline-block;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="ambient-bg" aria-hidden="true">
+    <div class="orb orb-purple"></div>
+    <div class="orb orb-cyan"></div>
+  </div>
+
+  <div class="app-shell">
+    <!-- COMPOSER SCREEN -->
+    <section id="composerScreen" class="screen active" aria-label="Aura Deck Composer">
+      <header class="top-bar">
+        <div class="segmented-pill" role="tablist" aria-label="Input mode">
+          <button id="tabText" type="button" role="tab" aria-selected="true" class="pill-tab active" onclick="setInputMode('TEXT')">
+            <span aria-hidden="true">✎</span><span>Text Prompt</span>
+          </button>
+          <button id="tabSyllabus" type="button" role="tab" aria-selected="false" class="pill-tab" onclick="setInputMode('SYLLABUS')">
+            <span aria-hidden="true">📄</span><span>Syllabus</span>
+          </button>
+        </div>
+        <div style="display:flex;gap:6px;align-items:center;">
+          <button type="button" class="icon-circle-btn cyan-ring" title="Nano Banana Photo Studio" aria-label="Open Nano Banana Photo Studio" onclick="openPhotoStudio()">✦</button>
+          <button id="composerSavedBtn" type="button" class="icon-circle-btn" title="Saved Decks" aria-label="Open Saved Decks (0)" onclick="openSavedModal()">
+            🔖<span id="savedBadge" class="badge-dot hidden">0</span>
+          </button>
+        </div>
+      </header>
+
+      <main class="composer-scroll">
+        <div class="brand-row">
+          <div class="brand-logo" aria-hidden="true">
+            <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
+              <rect x="4" y="4" width="20" height="20" rx="6" stroke="#00F5D4" stroke-width="2" />
+              <path d="M14 7L15.9 12.1L21 14L15.9 15.9L14 21L12.1 15.9L7 14L12.1 12.1L14 7Z" fill="url(#logoGrad)" />
+              <defs>
+                <linearGradient id="logoGrad" x1="7" y1="7" x2="21" y2="21">
+                  <stop stop-color="#9D4EDD" />
+                  <stop offset="1" stop-color="#00F5D4" />
+                </linearGradient>
+              </defs>
+            </svg>
+          </div>
+          <div>
+            <div class="brand-title">Aura Deck</div>
+            <div class="brand-tagline">Turn any topic or syllabus into an AI Flashcard Reel</div>
+          </div>
+        </div>
+
+        <h1 id="heroTitle" class="hero-title">What are we mastering next?</h1>
+        <p id="heroSub" class="hero-sub">Paste lecture notes, syllabus bullets, or any concept to spin up a dynamic vertical learning Reel.</p>
+
+        <div id="langCard" class="lang-card">
+          <div class="lang-info">
+            <span style="font-size:18px;" aria-hidden="true">🔊</span>
+            <div>
+              <div class="lang-title">Language</div>
+              <div id="langSub" class="lang-sub">Adam voice · English cards, audio &amp; quiz</div>
+            </div>
+          </div>
+          <div class="lang-toggle" role="group" aria-label="Language selection">
+            <button id="langEnBtn" type="button" class="lang-pill active-en" aria-pressed="true" onclick="setLanguage('ENGLISH')">English</button>
+            <button id="langHiBtn" type="button" class="lang-pill" aria-pressed="false" onclick="setLanguage('HINGLISH')">Hinglish</button>
+          </div>
+        </div>
+
+        <!-- TEXT MODE -->
+        <div id="textModeBody">
+          <textarea id="promptInput" class="prompt-box" aria-label="Topic or study notes" placeholder="e.g., Quantum Entanglement, Krebs Cycle steps, Transformer Self-Attention..."></textarea>
+          <div class="sparks-header">
+            <span class="section-label">QUICK SPARKS</span>
+            <button type="button" class="mini-action-btn" style="color:var(--cyan);" onclick="openSampleReel()">Preview Sample Reel →</button>
+          </div>
+          <div class="sparks-wrap">
+            <button type="button" class="spark-chip" onclick="pickSpark('Transformer Self-Attention')">Transformer Self-Attention</button>
+            <button type="button" class="spark-chip" onclick="pickSpark('CRISPR-Cas9 Gene Editing')">CRISPR-Cas9 Gene Editing</button>
+            <button type="button" class="spark-chip" onclick="pickSpark('Quantum Superposition')">Quantum Superposition</button>
+            <button type="button" class="spark-chip" onclick="pickSpark('Supply & Demand Elasticity')">Supply &amp; Demand Elasticity</button>
+            <button type="button" class="spark-chip" onclick="pickSpark('TCP vs UDP Networking')">TCP vs UDP Networking</button>
+          </div>
+        </div>
+
+        <!-- SYLLABUS MODE -->
+        <div id="syllabusModeBody" class="hidden">
+          <div class="dropzone" id="dropzone">
+            <div id="dropzoneEmpty">
+              <div class="dropzone-icon" aria-hidden="true">⬆</div>
+              <div style="font-family:var(--font-display);font-size:17px;font-weight:700;margin-bottom:4px;">Snap or Upload Syllabus</div>
+              <div style="font-size:13px;color:var(--ink-muted);">Supports JPG, PNG, WebP, TXT, or PDF files</div>
+              <div class="dropzone-actions">
+                <button type="button" class="attach-btn" onclick="triggerFilePick('image/*')">📷 Photo</button>
+                <button type="button" class="attach-btn" onclick="triggerFilePick('.pdf,.txt,.md,application/pdf,text/plain')">📑 PDF / Text</button>
+              </div>
+            </div>
+            <div id="dropzoneFilled" class="attached-preview hidden"></div>
+            <input id="syllabusFileInput" type="file" class="hidden" aria-label="Upload syllabus file" onchange="handleSyllabusFile(this.files[0])" />
+          </div>
+          <input id="syllabusFocusInput" class="compact-input" style="width:100%;height:46px;" aria-label="Optional syllabus focus" placeholder="Optional focus (e.g., focus on exam definitions or Unit 3)..." />
+        </div>
+
+        <div id="composerError" class="error-banner hidden" role="alert"></div>
+
+        <div class="cta-stack">
+          <button id="generateReelBtn" type="button" class="btn-primary-grad" onclick="generateReel()">
+            <span aria-hidden="true">✦</span><span id="generateReelLabel">Generate Reel</span>
+          </button>
+          <button id="openQuizModeBtn" type="button" class="btn-quiz" onclick="openQuizFromComposer()">
+            <span aria-hidden="true">🎯</span><span id="quizBtnLabel">Quiz Mode · 5 Qs (Standard)</span>
+          </button>
+
+          <div class="quiz-config-card">
+            <div class="quiz-config-header">
+              <span class="left">QUIZ MODE SETUP</span>
+              <span id="quizSubtitle" class="right">Concepts &amp; applied reasoning</span>
+            </div>
+            <div id="quizDifficultyChips" class="quiz-chip-row" role="group" aria-label="Quiz difficulty"></div>
+            <div id="quizCountChips" class="quiz-chip-row" role="group" aria-label="Quiz length"></div>
+          </div>
+
+          <button type="button" class="btn-studio" onclick="openPhotoStudio()">
+            <span aria-hidden="true">✦</span><span>Open Nano Banana Studio</span>
+          </button>
+          <p style="text-align:center;font-family:var(--font-mono);font-size:11px;color:var(--ink-subtle);margin-top:4px;">
+            Interactive Quiz Mode · Works with any topic, syllabus, or flashcard deck
+          </p>
+        </div>
+      </main>
+    </section>
+
+    <!-- REEL FEED SCREEN -->
+    <section id="reelScreen" class="screen" aria-label="Flashcard Reel">
+      <div class="reel-frame">
+        <div class="reel-top-overlay">
+          <button type="button" class="create-new-pill" onclick="exitReel()">＋ Create New</button>
+          <div id="reelTopicTitle" class="topic-pill">Topic</div>
+          <button id="reelSavedBtn" type="button" class="icon-circle-btn" title="Saved Decks" aria-label="Open Saved Decks (0)" onclick="openSavedModal()">
+            🔖<span id="reelSavedBadge" class="badge-dot hidden">0</span>
+          </button>
+        </div>
+
+        <div id="reelPager" class="reel-pager" data-testid="reel-pager" tabindex="0" aria-label="Flashcard reel cards"></div>
+        <div id="reelDots" class="reel-dots" aria-hidden="true"></div>
+
+        <div class="reel-rail">
+          <div class="rail-btn-wrap">
+            <button id="railTtsBtn" type="button" class="rail-btn" aria-label="Listen" onclick="toggleCurrentCardSpeech()">🔊</button>
+            <span id="railTtsLabel" class="rail-label">Listen</span>
+          </div>
+          <div class="rail-btn-wrap">
+            <button id="railRefreshBtn" type="button" class="rail-btn" aria-label="Refresh current card" onclick="regenerateCurrentCard()">↻</button>
+            <span class="rail-label">Refresh</span>
+          </div>
+          <div class="rail-btn-wrap">
+            <button id="railSaveBtn" type="button" class="rail-btn" aria-label="Save deck" onclick="toggleSaveActiveDeck()">🔖</button>
+            <span id="railSaveLabel" class="rail-label">Save</span>
+          </div>
+          <div class="rail-btn-wrap">
+            <button type="button" class="rail-btn" style="border-color:rgba(0,245,212,0.55);color:var(--cyan);" aria-label="Launch Quiz Mode" onclick="openQuizFromDeck()">🎯</button>
+            <span class="rail-label">Quiz</span>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- QUIZ MODE OVERLAY -->
+  <div id="quizOverlay" class="overlay-screen" role="dialog" aria-modal="true" aria-label="Quiz Mode">
+    <div class="quiz-stage">
+      <div class="quiz-header">
+        <div class="quiz-hud-row">
+          <button type="button" class="icon-circle-btn" style="width:40px;height:40px;" aria-label="Back from Quiz Mode" onclick="closeQuizOverlay()">←</button>
+          <div style="flex:1;min-width:0;">
+            <div id="quizTopicTitle" style="font-family:var(--font-display);font-size:15.5px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Quiz Mode</div>
+            <div id="quizMetaLine" style="font-family:var(--font-mono);font-size:11px;color:var(--cyan);">Standard · 5 Qs</div>
+          </div>
+          <div style="display:flex;gap:6px;align-items:center;">
+            <span id="quizStreakBadge" class="quiz-pill-badge streak hidden">🔥 0</span>
+            <span id="quizScoreBadge" class="quiz-pill-badge score">0/0</span>
+            <button type="button" class="icon-circle-btn" style="width:38px;height:38px;" aria-label="Read question aloud" onclick="speakCurrentQuizQuestion()">🔊</button>
+          </div>
+        </div>
+        <div class="quiz-progress-track">
+          <div id="quizProgressFill" class="quiz-progress-fill"></div>
+        </div>
+      </div>
+
+      <div id="quizBody" class="quiz-body"></div>
+
+      <div id="quizFooter" class="quiz-footer hidden">
+        <button id="quizPrevBtn" type="button" class="mini-action-btn" style="min-height:42px;padding:0 14px;" onclick="prevQuizQuestion()">← Prev</button>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <button id="quizSkipBtn" type="button" class="mini-action-btn" style="min-height:42px;padding:0 14px;" onclick="nextQuizQuestion()">Skip</button>
+          <button id="quizNextBtn" type="button" class="btn-primary-grad quiz-nav" onclick="nextQuizQuestion()">Next →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PHOTO STUDIO OVERLAY -->
+  <div id="photoStudioOverlay" class="overlay-screen" role="dialog" aria-modal="true" aria-label="Nano Banana Studio">
+    <div class="studio-shell">
+      <div class="studio-header">
+        <div class="studio-title-wrap">
+          <button type="button" class="icon-circle-btn" style="width:40px;height:40px;" aria-label="Back from Nano Banana Studio" onclick="closePhotoStudio()">←</button>
+          <div class="studio-title-text">
+            <div class="studio-title-main">Nano Banana Studio</div>
+            <div class="studio-title-sub">Visual Assistant</div>
+          </div>
+        </div>
+        <div id="studioEngineChipWrap" class="engine-row"></div>
+      </div>
+
+      <div id="studioFeed" class="studio-feed">
+        <div class="studio-msg">
+          <div style="font-size:13.5px;line-height:1.5;color:var(--ink-muted);">
+            Describe any scene, study diagram, or attach a reference photo to generate and edit images with Gemini Nano Banana models.
+          </div>
+        </div>
+      </div>
+
+      <div class="studio-composer">
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;align-items:center;">
+          <span class="engine-label">RATIO:</span>
+          <button type="button" class="engine-chip active" data-ratio="9:16" onclick="setStudioRatio('9:16', this)">9:16</button>
+          <button type="button" class="engine-chip" data-ratio="1:1" onclick="setStudioRatio('1:1', this)">1:1</button>
+          <button type="button" class="engine-chip" data-ratio="3:4" onclick="setStudioRatio('3:4', this)">3:4</button>
+          <button type="button" class="engine-chip" data-ratio="16:9" onclick="setStudioRatio('16:9', this)">16:9</button>
+          <button type="button" class="mini-action-btn" style="margin-left:auto;" onclick="document.getElementById('studioRefInput').click()">📎 <span id="studioRefLabel">Reference</span></button>
+          <button id="studioClearRefBtn" type="button" class="mini-action-btn hidden" aria-label="Remove reference image" onclick="clearStudioRef()">✕</button>
+          <input id="studioRefInput" type="file" accept="image/*" class="hidden" aria-label="Attach reference photo" onchange="handleStudioRefFile(this.files[0])" />
+        </div>
+        <div style="display:flex;gap:8px;">
+          <input id="studioPromptInput" class="compact-input" style="height:44px;" aria-label="Image generation prompt" placeholder="Describe an image to create or edit..." />
+          <button id="studioSendBtn" type="button" class="btn-primary-grad compact" onclick="generateStudioPhoto()">Create</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SAVED DECKS MODAL -->
+  <div id="savedModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Saved Decks" onclick="if(event.target===this) closeSavedModal()">
+    <div class="modal-card">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
+        <h2 style="font-family:var(--font-display);font-size:19px;">Saved Decks</h2>
+        <button type="button" class="icon-circle-btn" style="width:36px;height:36px;" aria-label="Close Saved Decks" onclick="closeSavedModal()">✕</button>
+      </div>
+      <p style="font-size:12.5px;color:var(--ink-muted);margin-bottom:10px;">Stored locally in your browser.</p>
+      <div id="savedDecksList"></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    const STORAGE_KEY_DECKS = 'aura_deck_saved_v1';
+
+    const IMAGE_ENGINE_OPTIONS = [
+      { id: 'NANO_BANANA_LITE', label: 'Nano Banana Lite', shortLabel: 'NB Lite', model: 'gemini-3.1-flash-lite-image' },
+      { id: 'NANO_BANANA_3', label: 'Nano Banana 3', shortLabel: 'NB 3', model: 'gemini-nano-banana-3' }
+    ];
+
+    const QUIZ_DIFFICULTIES = [
+      { id: 'QUICK', label: 'Quick', subtitle: 'Core recall & definitions', directive: 'Focus on clear foundational recall, key definitions, and high-yield core facts.' },
+      { id: 'STANDARD', label: 'Standard', subtitle: 'Concepts & applied reasoning', directive: 'Balance conceptual understanding, cause-and-effect reasoning, and practical exam-style application.' },
+      { id: 'CHALLENGE', label: 'Challenge', subtitle: 'Deep edge cases & traps', directive: 'Craft rigorous multi-step analytical questions with plausible distractors, edge cases, and common misconceptions.' }
+    ];
+    const QUIZ_COUNTS = [5, 10, 15];
+
+    const CURATED_WISDOM = {
+      ENGLISH: {
+        IDIOM: [
+          { expression: 'A stitch in time saves nine.', analogyTitle: 'Think of it like fixing a small tear early', explanation: 'Handling tiny inefficiencies right away prevents massive downstream complexity later.' },
+          { expression: 'Do not put all your eggs in one basket.', analogyTitle: 'Think of it like spreading risk across buckets', explanation: 'Distributing work or state prevents a single bottleneck from breaking the whole system.' }
+        ],
+        COUPLET: [
+          { expression: 'Small steps repeated every day,\nCarve solid rock and clear the way.', analogyTitle: 'Think of it like tiny updates adding up', explanation: 'Repeated small refinements converge smoothly toward the right solution.' }
+        ],
+        PHRASE: [
+          { expression: 'Finding the signal in the noise.', analogyTitle: 'Think of it like isolating one clear voice', explanation: 'Attention mechanisms weight what actually matters and quiet irrelevant clutter.' }
+        ]
+      },
+      HINGLISH: {
+        IDIOM: [
+          { expression: 'Boond boond se sagar bharta hai.', analogyTitle: 'Think of it like chhote drops filling an ocean', explanation: 'Har chhota step aur iteration milkar bada final result banata hai.' }
+        ],
+        COUPLET: [
+          { expression: 'Karat karat abhyas ke, jadmati hot sujan,\nRasri aavat jaat te, sil par padat nisan.', analogyTitle: 'Think of it like practice carving a stone', explanation: 'Bar-bar practice aur tuning se sabse tough pattern bhi master ho jata hai.' }
+        ],
+        PHRASE: [
+          { expression: 'Seedhi baat, no bakwas.', analogyTitle: 'Think of it like cutting straight to the core', explanation: 'Extra noise hata ke sirf high-impact signal par focus karna best approach hai.' }
+        ]
+      }
+    };
+
+    const DEMO_DECK = {
+      id: 'demo_transformer_attention',
+      topicTitle: 'Transformer Self-Attention',
+      sourceSummary: 'How neural networks weigh relationships between tokens in parallel.',
+      readTimeMinutes: 3,
+      languageMode: 'ENGLISH',
+      cards: [
+        { type: 'TITLE', badgeLabel: 'TITLE REEL', title: 'Transformer Self-Attention', body: 'How modern AI models read an entire sentence at once and decide which words matter most to each other.' },
+        { type: 'OVERVIEW', badgeLabel: 'BIG PICTURE', title: 'Three Vectors Power Every Word', bullets: [
+          { title: 'Query (Q)', detail: 'What this token is looking for from the rest of the sequence.' },
+          { title: 'Key (K)', detail: 'What label or identity each token advertises to others.' },
+          { title: 'Value (V)', detail: 'The actual meaning passed forward once two tokens match.' }
+        ] },
+        { type: 'EXPLAIN', badgeLabel: 'CORE CONCEPT', title: 'Scaled Dot-Product Attention', body: 'Each Query takes a dot product with every Key, scales down by sqrt(d_k) to keep gradients stable, and passes through softmax to blend the Value vectors.', keyTerms: ['Softmax Weights', 'Dot Product', 'Context Window', 'Multi-Head'] },
+        { type: 'ANALOGY', badgeLabel: 'TRICKY CONCEPT DECODED', hardConcept: 'Attention Weighting', analogyTitle: 'Think of it like isolating one clear voice', expressionKind: 'PHRASE', dailyExpression: 'Finding the signal in the noise.', body: 'At a crowded café, you tune out background chatter and lock onto your friend’s voice—softmax weights work the exact same way across tokens.' },
+        { type: 'TAKEAWAYS', badgeLabel: 'GOLDEN TAKEAWAYS', title: 'Lock It In', takeaways: [
+          'Self-attention processes all tokens simultaneously instead of step-by-step.',
+          'Scaling by sqrt(d_k) prevents softmax from saturating on large dimensions.',
+          'Multi-head attention lets the model track syntax, meaning, and pronouns at once.'
+        ] },
+        { type: 'QUIZ', badgeLabel: 'QUICK QUIZ', title: 'Check Your Understanding', questions: [
+          { question: 'Why do we divide QK^T by sqrt(d_k) before applying softmax?', options: [
+            'To keep dot products from growing too large and flattening gradients',
+            'To remove positional encodings from the token embeddings',
+            'To convert token IDs directly into output vocabulary words'
+          ], correctIndex: 0, explanation: 'Large dot products push softmax into tiny-gradient regions; dividing by sqrt(d_k) keeps variance near 1.' }
+        ] }
+      ]
+    };
+
+    const state = {
+      inputMode: 'TEXT',
+      language: 'ENGLISH',
+      quizDifficulty: QUIZ_DIFFICULTIES[1],
+      quizCount: 5,
+      selectedEngine: IMAGE_ENGINE_OPTIONS[0],
+      attachedSyllabus: null,
+      activeDeck: null,
+      currentCardIdx: 0,
+      savedDecks: loadSavedDecks(),
+      isGeneratingDeck: false,
+      isRefreshingCard: false,
+      quizSession: null,
+      quizIdx: 0,
+      quizAnswers: {},
+      quizFinished: false,
+      lastQuizRequest: null,
+      studioRatio: '9:16',
+      studioRefBase64: null,
+      studioRefMime: null
+    };
+
+    let activeAudio = null;
+    let activeAbort = null;
+    let playbackGen = 0;
+    let unlockedAudioCtx = null;
+    const ttsCache = new Map();
+
+    function init() {
+      renderQuizConfig();
+      renderStudioEngineChips();
+      updateSavedBadges();
+      setupReelNavigation();
+      document.getElementById('studioPromptInput').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') generateStudioPhoto();
+      });
+    }
+
+    // Leave empty ('') when served directly from Aura Deck's backend server.
+    // When pasting this HTML into Google Sites or another static host, set API_BASE
+    // to your deployed Node backend URL (e.g. 'https://your-aura-deck.onrender.com').
+    const API_BASE = '';
+
+    async function postJson(url, body, signal) {
+      const base = String(API_BASE || '').trim().replace(/\/+$/, '');
+      const endpoint = /^https?:\/\//i.test(url) ? url : `${base}${url}`;
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+        signal
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        if (res.status === 404 && !base && /googleusercontent\.com|sites\.google\.com/i.test(window.location.hostname)) {
+          throw new Error('Backend URL not set. Deploy server.ts (Render/Railway/Koyeb) and paste its URL into API_BASE in this HTML.');
+        }
+        throw new Error(data.error || `Request failed (${res.status})`);
+      }
+      return data;
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.remove('show'), 3200);
+    }
+
+    function unlockSpeechAudio() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (AudioCtx) {
+          if (!unlockedAudioCtx) unlockedAudioCtx = new AudioCtx();
+          if (unlockedAudioCtx.state === 'suspended') unlockedAudioCtx.resume().catch(() => {});
+        }
+        if ('speechSynthesis' in window) window.speechSynthesis.getVoices();
+      } catch {}
+    }
+
+    function getIdleVoiceLabel(lang) {
+      return lang === 'HINGLISH' ? 'Bunty' : 'Listen';
+    }
+
+    function setTtsUiState(speaking) {
+      const btn = document.getElementById('railTtsBtn');
+      const lbl = document.getElementById('railTtsLabel');
+      const lang = state.activeDeck?.languageMode || state.language;
+      btn.classList.toggle('active', speaking);
+      lbl.textContent = speaking ? 'Stop' : getIdleVoiceLabel(lang);
+      btn.setAttribute('aria-label', speaking ? 'Stop reading aloud' : (lang === 'HINGLISH' ? "Listen with Bunty's voice" : "Listen with Adam's voice"));
+    }
+
+    function cleanupAudioOnly() {
+      if (activeAudio) {
+        try { activeAudio.pause(); activeAudio.src = ''; } catch {}
+        activeAudio = null;
+      }
+    }
+
+    function stopSpeech() {
+      playbackGen += 1;
+      if (activeAbort) { activeAbort.abort(); activeAbort = null; }
+      cleanupAudioOnly();
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      setTtsUiState(false);
+    }
+
+    function speakWithBrowserSynthesis(text, lang, gen) {
+      if (!('speechSynthesis' in window) || !text) {
+        if (gen === playbackGen) setTtsUiState(false);
+        return;
+      }
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      const voices = window.speechSynthesis.getVoices();
+      if (lang === 'HINGLISH') {
+        const v = voices.find(x => /(hi-IN|en-IN)/i.test(x.lang)) || voices.find(x => /en/i.test(x.lang));
+        if (v) u.voice = v;
+        u.lang = v?.lang || 'en-IN';
+        u.pitch = 1.04;
+        u.rate = 1.02;
+      } else {
+        const adam = voices.find(x => /en/i.test(x.lang) && /male|david|daniel|alex|google uk english male/i.test(x.name)) || voices.find(x => /en/i.test(x.lang));
+        if (adam) u.voice = adam;
+        u.pitch = 0.88;
+        u.rate = 0.96;
+      }
+      u.onend = () => { if (gen === playbackGen) setTtsUiState(false); };
+      u.onerror = () => { if (gen === playbackGen) setTtsUiState(false); };
+      window.speechSynthesis.speak(u);
+    }
+
+    async function playDataUrl(dataUrl, gen) {
+      const audio = new Audio(dataUrl);
+      activeAudio = audio;
+      audio.onended = () => { cleanupAudioOnly(); if (gen === playbackGen) setTtsUiState(false); };
+      audio.onerror = () => { cleanupAudioOnly(); if (gen === playbackGen) setTtsUiState(false); };
+      await audio.play();
+    }
+
+    function speakText(text, lang = 'ENGLISH') {
+      const cleanText = String(text || '').trim();
+      if (!cleanText) return;
+      stopSpeech();
+      const gen = playbackGen;
+      setTtsUiState(true);
+
+      if (lang === 'HINGLISH') {
+        const key = 'BUNTY:' + cleanText;
+        const cached = ttsCache.get(key);
+        if (cached) {
+          playDataUrl(cached, gen).catch(() => {
+            cleanupAudioOnly();
+            if (gen === playbackGen) speakWithBrowserSynthesis(cleanText, 'HINGLISH', gen);
+          });
+          return;
+        }
+        const ctrl = new AbortController();
+        activeAbort = ctrl;
+        postJson('/api/tts', { text: cleanText, language: 'HINGLISH' }, ctrl.signal)
+          .then(res => {
+            if (activeAbort === ctrl) activeAbort = null;
+            if (gen !== playbackGen || ctrl.signal.aborted) return;
+            const dataUrl = `data:${res.mimeType || 'audio/wav'};base64,${res.base64}`;
+            if (ttsCache.size >= 20) ttsCache.delete(ttsCache.keys().next().value);
+            ttsCache.set(key, dataUrl);
+            return playDataUrl(dataUrl, gen);
+          })
+          .catch(() => {
+            if (activeAbort === ctrl) activeAbort = null;
+            cleanupAudioOnly();
+            if (ctrl.signal.aborted || gen !== playbackGen) return;
+            speakWithBrowserSynthesis(cleanText, 'HINGLISH', gen);
+          });
+        return;
+      }
+
+      speakWithBrowserSynthesis(cleanText, 'ENGLISH', gen);
+    }
+
+    // ---------- COMPOSER CONTROLS ----------
+    function setInputMode(mode) {
+      state.inputMode = mode;
+      document.getElementById('tabText').classList.toggle('active', mode === 'TEXT');
+      document.getElementById('tabText').setAttribute('aria-selected', String(mode === 'TEXT'));
+      document.getElementById('tabSyllabus').classList.toggle('active', mode === 'SYLLABUS');
+      document.getElementById('tabSyllabus').setAttribute('aria-selected', String(mode === 'SYLLABUS'));
+      document.getElementById('textModeBody').classList.toggle('hidden', mode !== 'TEXT');
+      document.getElementById('syllabusModeBody').classList.toggle('hidden', mode !== 'SYLLABUS');
+      document.getElementById('heroTitle').textContent = mode === 'TEXT' ? 'What are we mastering next?' : 'Snap or Upload Your Syllabus';
+      document.getElementById('heroSub').textContent = mode === 'TEXT'
+        ? 'Paste lecture notes, syllabus bullets, or any concept to spin up a dynamic vertical learning Reel.'
+        : 'Upload a textbook page, lecture slide, or PDF syllabus—Vision AI extracts everything into smart visual cards.';
+    }
+
+    function setLanguage(lang) {
+      state.language = lang;
+      const isHi = lang === 'HINGLISH';
+      document.getElementById('langCard').classList.toggle('hinglish', isHi);
+      document.getElementById('langEnBtn').className = 'lang-pill' + (!isHi ? ' active-en' : '');
+      document.getElementById('langHiBtn').className = 'lang-pill' + (isHi ? ' active-hi' : '');
+      document.getElementById('langEnBtn').setAttribute('aria-pressed', String(!isHi));
+      document.getElementById('langHiBtn').setAttribute('aria-pressed', String(isHi));
+      document.getElementById('langSub').textContent = isHi
+        ? 'Bunty voice · Hinglish cards, audio & quiz'
+        : 'Adam voice · English cards, audio & quiz';
+    }
+
+    function pickSpark(topic) { document.getElementById('promptInput').value = topic; }
+
+    function renderQuizConfig() {
+      document.getElementById('quizDifficultyChips').innerHTML = `<span class="engine-label">LEVEL:</span>` + QUIZ_DIFFICULTIES.map(d =>
+        `<button type="button" class="quiz-chip ${state.quizDifficulty.id === d.id ? 'active' : ''}" aria-pressed="${state.quizDifficulty.id === d.id}" onclick="setQuizDifficulty('${d.id}')">${d.label}</button>`
+      ).join('');
+      document.getElementById('quizCountChips').innerHTML = `<span class="engine-label">LENGTH:</span>` + QUIZ_COUNTS.map(n =>
+        `<button type="button" class="quiz-chip ${state.quizCount === n ? 'active-purple' : ''}" aria-pressed="${state.quizCount === n}" onclick="setQuizCount(${n})">${n} Qs</button>`
+      ).join('');
+      document.getElementById('quizSubtitle').textContent = state.quizDifficulty.subtitle;
+      document.getElementById('quizBtnLabel').textContent = `Quiz Mode · ${state.quizCount} Qs (${state.quizDifficulty.label})`;
+    }
+
+    function setQuizDifficulty(id) { state.quizDifficulty = QUIZ_DIFFICULTIES.find(d => d.id === id) || QUIZ_DIFFICULTIES[1]; renderQuizConfig(); }
+    function setQuizCount(n) { state.quizCount = n; renderQuizConfig(); }
+
+    function renderStudioEngineChips() {
+      document.getElementById('studioEngineChipWrap').innerHTML = IMAGE_ENGINE_OPTIONS.map(e =>
+        `<button type="button" class="engine-chip ${state.selectedEngine.id === e.id ? 'active' : ''}" onclick="selectStudioEngine('${e.id}')">${e.shortLabel}</button>`
+      ).join('');
+    }
+    function selectStudioEngine(id) {
+      state.selectedEngine = IMAGE_ENGINE_OPTIONS.find(e => e.id === id) || IMAGE_ENGINE_OPTIONS[0];
+      renderStudioEngineChips();
+      showToast(`Studio engine: ${state.selectedEngine.label}`);
+    }
+
+    function triggerFilePick(accept) {
+      const inp = document.getElementById('syllabusFileInput');
+      inp.accept = accept;
+      inp.value = '';
+      inp.click();
+    }
+
+    function handleSyllabusFile(file) {
+      if (!file) return;
+      if (file.size > 15 * 1024 * 1024) {
+        showToast('File too large — please keep syllabus attachments under 15 MB.');
+        return;
+      }
+      const mime = file.type || (file.name.endsWith('.pdf') ? 'application/pdf' : 'text/plain');
+      const reader = new FileReader();
+      if (mime.startsWith('text/')) {
+        reader.onload = () => { state.attachedSyllabus = { name: file.name, mimeType: mime, textContent: String(reader.result || '').slice(0, 120000) }; renderSyllabusPreview(); };
+        reader.readAsText(file);
+      } else {
+        reader.onload = () => {
+          const dataUrl = String(reader.result || '');
+          state.attachedSyllabus = { name: file.name, mimeType: mime, base64Data: dataUrl.split(',')[1] || '', previewUrl: mime.startsWith('image/') ? dataUrl : null };
+          renderSyllabusPreview();
+        };
+        reader.readAsDataURL(file);
+      }
+    }
+
+    function renderSyllabusPreview() {
+      const empty = document.getElementById('dropzoneEmpty');
+      const filled = document.getElementById('dropzoneFilled');
+      if (!state.attachedSyllabus) { empty.classList.remove('hidden'); filled.classList.add('hidden'); return; }
+      empty.classList.add('hidden');
+      filled.classList.remove('hidden');
+      const att = state.attachedSyllabus;
+      filled.innerHTML = `
+        <div class="attached-thumb">${safeImageUrl(att.previewUrl) ? `<img src="${safeImageUrl(att.previewUrl)}" alt="${escapeHtml(att.name)}" style="width:100%;height:100%;object-fit:cover;border-radius:12px;" />` : `<span style="font-size:26px;">📑</span>`}</div>
+        <div style="flex:1;min-width:0;">
+          <div style="font-weight:700;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(att.name)}</div>
+          <div style="font-family:var(--font-mono);font-size:11px;color:var(--cyan);margin-top:3px;">${escapeHtml(att.mimeType)}</div>
+        </div>
+        <button type="button" class="mini-action-btn" onclick="clearSyllabus()">✕</button>
+      `;
+    }
+    function clearSyllabus() { state.attachedSyllabus = null; renderSyllabusPreview(); }
+
+    function setComposerError(msg) {
+      const el = document.getElementById('composerError');
+      if (!msg) { el.classList.add('hidden'); el.textContent = ''; }
+      else { el.textContent = msg; el.classList.remove('hidden'); }
+    }
+
+    // ---------- FLASHCARD REEL ----------
+    async function generateReel() {
+      if (state.isGeneratingDeck) return;
+      setComposerError('');
+      const promptText = document.getElementById('promptInput').value.trim();
+      if (state.inputMode === 'TEXT' && !promptText) { showToast('Enter a topic or paste study notes first.'); return; }
+      if (state.inputMode === 'SYLLABUS' && !state.attachedSyllabus) { showToast('Attach a syllabus photo, PDF, or text file first.'); return; }
+
+      unlockSpeechAudio();
+      state.isGeneratingDeck = true;
+      const btn = document.getElementById('generateReelBtn');
+      const lbl = document.getElementById('generateReelLabel');
+      btn.disabled = true;
+      lbl.innerHTML = `<span class="spinner"></span> Synthesizing Reel...`;
+
+      try {
+        const deck = await postJson('/api/reel', {
+          inputMode: state.inputMode,
+          promptText,
+          syllabus: state.attachedSyllabus,
+          focus: document.getElementById('syllabusFocusInput').value.trim(),
+          language: state.language
+        });
+        openDeckInReel(deck);
+      } catch (err) {
+        setComposerError(err.message || 'Failed to generate Reel.');
+      } finally {
+        state.isGeneratingDeck = false;
+        btn.disabled = false;
+        lbl.textContent = 'Generate Reel';
+      }
+    }
+
+    function openSampleReel() { openDeckInReel(DEMO_DECK); }
+
+    function openDeckInReel(deck) {
+      unlockSpeechAudio();
+      state.activeDeck = deck;
+      state.currentCardIdx = 0;
+      document.getElementById('reelTopicTitle').textContent = deck.topicTitle || 'Aura Deck';
+      renderReelCards();
+      document.getElementById('composerScreen').classList.remove('active');
+      document.getElementById('reelScreen').classList.add('active');
+      updateSaveButtonState();
+      speakCardAtIndex(0);
+    }
+
+    function exitReel() {
+      stopSpeech();
+      document.getElementById('reelScreen').classList.remove('active');
+      document.getElementById('composerScreen').classList.add('active');
+    }
+
+    function renderReelCards() {
+      const pager = document.getElementById('reelPager');
+      const dots = document.getElementById('reelDots');
+      const cards = state.activeDeck?.cards || [];
+      pager.innerHTML = cards.map((card, i) => renderSingleCard(card, i)).join('');
+      dots.innerHTML = cards.map((_, i) => `<div class="reel-dot ${i === state.currentCardIdx ? 'active' : ''}"></div>`).join('');
+      pager.scrollTop = 0;
+    }
+
+    function scrollToCard(idx) {
+      const pager = document.getElementById('reelPager');
+      unlockSpeechAudio();
+      pager.scrollTo({ top: idx * pager.clientHeight, behavior: 'smooth' });
+    }
+
+    function renderSingleCard(card, idx) {
+      const type = (card.type || 'EXPLAIN').toUpperCase();
+      if (type === 'TITLE') {
+        const nextIdx = Math.min(idx + 1, Math.max((state.activeDeck?.cards?.length || 1) - 1, 0));
+        return `<article class="reel-card">
+          <div class="card-badge">${escapeHtml(card.badgeLabel || 'TITLE REEL')} · ${state.activeDeck.readTimeMinutes || 3} MIN</div>
+          <h2 class="card-headline">${escapeHtml(card.title || state.activeDeck.topicTitle)}</h2>
+          <p class="card-body">${escapeHtml(card.body || '')}</p>
+          <button type="button" onclick="scrollToCard(${nextIdx})" style="margin-top:24px;align-self:flex-start;font-family:var(--font-mono);font-size:11px;color:var(--cyan);">↓ Swipe or scroll down for next card</button>
+        </article>`;
+      }
+      if (type === 'OVERVIEW') {
+        const bullets = (Array.isArray(card.bullets) ? card.bullets : []).map(b =>
+          `<div class="bullet-item"><h4>✦ ${escapeHtml(b.title || '')}</h4><p>${escapeHtml(b.detail || '')}</p></div>`
+        ).join('');
+        return `<article class="reel-card">
+          <div class="card-badge purple">${escapeHtml(card.badgeLabel || 'BIG PICTURE')}</div>
+          <h2 class="card-headline">${escapeHtml(card.title || 'Overview')}</h2>
+          <div class="bullet-list">${bullets}</div>
+        </article>`;
+      }
+      if (type === 'ANALOGY') {
+        const kind = (card.expressionKind || 'IDIOM').toUpperCase();
+        return `<article class="reel-card">
+          <div class="card-badge amber">${escapeHtml(card.badgeLabel || 'TRICKY CONCEPT DECODED')}</div>
+          ${card.hardConcept ? `<div style="font-family:var(--font-mono);font-size:11.5px;color:var(--coral);margin-bottom:6px;">CONCEPT: ${escapeHtml(card.hardConcept)}</div>` : ''}
+          <h2 class="card-headline">${escapeHtml(card.analogyTitle || card.title || 'Think of it like...')}</h2>
+          <div class="wisdom-box">
+            <div class="wisdom-kind">DAILY ${escapeHtml(kind)}</div>
+            <div class="wisdom-quote">${escapeHtml(card.dailyExpression || '')}</div>
+            <div class="wisdom-btns">
+              <button type="button" class="wisdom-btn" onclick="fetchAnalogyWisdom(${idx}, 'IDIOM')">Idiom</button>
+              <button type="button" class="wisdom-btn" onclick="fetchAnalogyWisdom(${idx}, 'COUPLET')">Couplet</button>
+              <button type="button" class="wisdom-btn" onclick="fetchAnalogyWisdom(${idx}, 'PHRASE')">Phrase</button>
+            </div>
+          </div>
+          <p class="card-body">${escapeHtml(card.body || '')}</p>
+        </article>`;
+      }
+      if (type === 'TAKEAWAYS') {
+        const items = (Array.isArray(card.takeaways) ? card.takeaways : []).map((t, n) =>
+          `<div class="bullet-item"><h4>0${n + 1}</h4><p>${escapeHtml(t)}</p></div>`
+        ).join('');
+        return `<article class="reel-card">
+          <div class="card-badge amber">${escapeHtml(card.badgeLabel || 'GOLDEN TAKEAWAYS')}</div>
+          <h2 class="card-headline">${escapeHtml(card.title || 'Key Takeaways')}</h2>
+          <div class="bullet-list">${items}</div>
+        </article>`;
+      }
+      if (type === 'QUIZ') {
+        const q = (Array.isArray(card.questions) ? card.questions[0] : null) || { question: card.title, options: ['Option A', 'Option B'], correctIndex: 0, explanation: '' };
+        const opts = (Array.isArray(q.options) ? q.options : []).map((o, oi) =>
+          `<button type="button" class="quiz-opt" onclick="answerInlineQuiz(this, ${idx}, ${oi}, ${Number(q.correctIndex || 0)})">${escapeHtml(o)}</button>`
+        ).join('');
+        return `<article class="reel-card">
+          <div class="card-badge coral">${escapeHtml(card.badgeLabel || 'QUICK QUIZ')}</div>
+          <h2 class="card-headline">${escapeHtml(card.title || 'Check Your Understanding')}</h2>
+          <div class="quiz-block">
+            <div class="quiz-q">${escapeHtml(q.question || '')}</div>
+            ${opts}
+            <div class="quiz-exp hidden"></div>
+          </div>
+        </article>`;
+      }
+      const terms = (Array.isArray(card.keyTerms) ? card.keyTerms : []).map(k => `<span class="term-chip">${escapeHtml(k)}</span>`).join('');
+      return `<article class="reel-card">
+        <div class="card-badge">${escapeHtml(card.badgeLabel || 'CORE CONCEPT')}</div>
+        <h2 class="card-headline">${escapeHtml(card.title || '')}</h2>
+        <p class="card-body">${escapeHtml(card.body || '')}</p>
+        <div class="terms-wrap">${terms}</div>
+      </article>`;
+    }
+
+    function answerInlineQuiz(btn, cardIdx, selected, correct) {
+      const parent = btn.parentElement;
+      parent.querySelectorAll('.quiz-opt').forEach((b, idx) => {
+        b.disabled = true;
+        if (idx === correct) b.classList.add('correct');
+        else if (idx === selected) b.classList.add('wrong');
+      });
+      const expText = state.activeDeck?.cards?.[cardIdx]?.questions?.[0]?.explanation || '';
+      const expEl = parent.querySelector('.quiz-exp');
+      if (expText) { expEl.textContent = expText; expEl.classList.remove('hidden'); }
+    }
+
+    function setupReelNavigation() {
+      const pager = document.getElementById('reelPager');
+      let timer;
+      const syncIdx = () => {
+        const cards = state.activeDeck?.cards || [];
+        const h = pager.clientHeight || 1;
+        const idx = Math.round(pager.scrollTop / h);
+        if (idx !== state.currentCardIdx && idx >= 0 && idx < cards.length) {
+          state.currentCardIdx = idx;
+          document.querySelectorAll('.reel-dot').forEach((d, i) => d.classList.toggle('active', i === idx));
+          speakCardAtIndex(idx);
+        }
+      };
+      pager.addEventListener('scroll', () => { clearTimeout(timer); timer = setTimeout(syncIdx, 85); });
+      pager.addEventListener('scrollend', syncIdx);
+      pager.addEventListener('pointerdown', unlockSpeechAudio);
+      pager.addEventListener('touchstart', unlockSpeechAudio, { passive: true });
+      pager.addEventListener('keydown', (e) => {
+        const max = Math.max((state.activeDeck?.cards?.length || 1) - 1, 0);
+        if (e.key === 'ArrowDown' || e.key === 'PageDown') { e.preventDefault(); scrollToCard(Math.min(state.currentCardIdx + 1, max)); }
+        if (e.key === 'ArrowUp' || e.key === 'PageUp') { e.preventDefault(); scrollToCard(Math.max(state.currentCardIdx - 1, 0)); }
+      });
+    }
+
+    function buildCardSpeechText(card) {
+      if (!card) return '';
+      if (card.type === 'OVERVIEW') return `${card.title || ''}. ${(card.bullets || []).map(b => `${b.title}: ${b.detail}`).join('. ')}`;
+      if (card.type === 'ANALOGY') return [card.hardConcept, card.analogyTitle, card.dailyExpression, card.body].filter(Boolean).join('. ');
+      if (card.type === 'TAKEAWAYS') return `${card.title || ''}. ${(card.takeaways || []).join('. ')}`;
+      if (card.type === 'QUIZ') { const q = (card.questions || [])[0]; return q ? q.question : card.title || ''; }
+      return `${card.title || ''}. ${card.body || ''}`;
+    }
+
+    function speakCardAtIndex(idx) {
+      const card = state.activeDeck?.cards?.[idx];
+      if (!card) return;
+      const text = buildCardSpeechText(card);
+      if (text) speakText(text, state.activeDeck?.languageMode || state.language);
+    }
+
+    function toggleCurrentCardSpeech() {
+      unlockSpeechAudio();
+      const synthActive = 'speechSynthesis' in window && window.speechSynthesis.speaking;
+      if (activeAudio || activeAbort || synthActive) stopSpeech();
+      else speakCardAtIndex(state.currentCardIdx);
+    }
+
+    async function fetchAnalogyWisdom(cardIdx, kind) {
+      const card = state.activeDeck?.cards?.[cardIdx];
+      if (!card) return;
+      const lang = state.activeDeck.languageMode || state.language;
+      showToast(`Fetching ${kind.toLowerCase()} in ${lang}...`);
+      try {
+        const res = await postJson('/api/analogy', {
+          kind,
+          concept: card.hardConcept || card.title || state.activeDeck.topicTitle,
+          topicTitle: state.activeDeck.topicTitle,
+          language: lang
+        });
+        card.expressionKind = kind;
+        card.dailyExpression = res.dailyExpression || card.dailyExpression;
+        card.analogyTitle = res.analogyTitle || card.analogyTitle;
+        card.body = res.explanation || card.body;
+      } catch {
+        const list = CURATED_WISDOM[lang]?.[kind] || CURATED_WISDOM.ENGLISH.IDIOM;
+        const pick = list[Math.floor(Math.random() * list.length)];
+        card.expressionKind = kind;
+        card.dailyExpression = pick.expression;
+        card.analogyTitle = pick.analogyTitle;
+        card.body = pick.explanation;
+      }
+      renderReelCards();
+      document.getElementById('reelPager').scrollTop = cardIdx * document.getElementById('reelPager').clientHeight;
+    }
+
+    async function regenerateCurrentCard() {
+      if (state.isRefreshingCard || !state.activeDeck) return;
+      const idx = state.currentCardIdx;
+      const card = state.activeDeck.cards[idx];
+      if (!card) return;
+      state.isRefreshingCard = true;
+      showToast('Refreshing card...');
+      try {
+        const refreshed = await postJson('/api/refresh-card', {
+          card,
+          topicTitle: state.activeDeck.topicTitle,
+          language: state.activeDeck.languageMode || state.language
+        });
+        state.activeDeck.cards[idx] = { ...card, ...refreshed, type: card.type };
+        renderReelCards();
+        document.getElementById('reelPager').scrollTop = idx * document.getElementById('reelPager').clientHeight;
+        speakCardAtIndex(idx);
+        showToast(`Card ${idx + 1} refreshed!`);
+      } catch (e) {
+        showToast(e.message || 'Failed to refresh card.');
+      } finally {
+        state.isRefreshingCard = false;
+      }
+    }
+
+    // ---------- SAVED DECKS ----------
+    function loadSavedDecks() { try { return JSON.parse(localStorage.getItem(STORAGE_KEY_DECKS) || '[]'); } catch { return []; } }
+    function persistSavedDecks() { localStorage.setItem(STORAGE_KEY_DECKS, JSON.stringify(state.savedDecks)); updateSavedBadges(); updateSaveButtonState(); }
+    function updateSavedBadges() {
+      const n = state.savedDecks.length;
+      document.getElementById('composerSavedBtn').setAttribute('aria-label', `Open Saved Decks (${n})`);
+      document.getElementById('reelSavedBtn').setAttribute('aria-label', `Open Saved Decks (${n})`);
+      ['savedBadge', 'reelSavedBadge'].forEach(id => {
+        const el = document.getElementById(id);
+        el.textContent = Math.min(n, 99);
+        el.classList.toggle('hidden', n === 0);
+      });
+    }
+    function updateSaveButtonState() {
+      const saved = state.activeDeck && state.savedDecks.some(d => d.id === state.activeDeck.id);
+      const btn = document.getElementById('railSaveBtn');
+      btn.classList.toggle('saved', !!saved);
+      btn.setAttribute('aria-label', saved ? 'Remove from Saved Decks' : 'Save deck');
+      document.getElementById('railSaveLabel').textContent = saved ? 'Saved' : 'Save';
+    }
+    function toggleSaveActiveDeck() {
+      if (!state.activeDeck) return;
+      const exists = state.savedDecks.some(d => d.id === state.activeDeck.id);
+      if (exists) { state.savedDecks = state.savedDecks.filter(d => d.id !== state.activeDeck.id); showToast('Removed from Saved Decks.'); }
+      else { state.savedDecks.unshift({ ...state.activeDeck, savedAt: Date.now() }); showToast('Deck saved locally!'); }
+      persistSavedDecks();
+    }
+    function openSavedModal() {
+      const list = document.getElementById('savedDecksList');
+      list.innerHTML = !state.savedDecks.length
+        ? `<p style="color:var(--ink-muted);font-size:13.5px;padding:12px 0;">No saved decks yet. Generate a Reel and tap Save!</p>`
+        : state.savedDecks.map(d => `
+          <div class="saved-item">
+            <button type="button" style="flex:1;min-width:0;text-align:left;" onclick="openSavedDeck('${escapeHtml(d.id)}')">
+              <div style="font-weight:700;font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(d.topicTitle)}</div>
+              <div style="font-family:var(--font-mono);font-size:11px;color:var(--cyan);">${(d.cards || []).length} cards · ${d.languageMode || 'ENGLISH'}</div>
+            </button>
+            <button type="button" class="mini-action-btn" style="color:var(--coral);" onclick="deleteSavedDeck('${escapeHtml(d.id)}')">Delete</button>
+          </div>
+        `).join('');
+      document.getElementById('savedModal').classList.add('active');
+    }
+    function closeSavedModal() { document.getElementById('savedModal').classList.remove('active'); }
+    function openSavedDeck(id) {
+      const d = state.savedDecks.find(x => x.id === id);
+      if (!d) return;
+      closeSavedModal();
+      openDeckInReel(d);
+    }
+    function deleteSavedDeck(id) { state.savedDecks = state.savedDecks.filter(x => x.id !== id); persistSavedDecks(); openSavedModal(); }
+
+    // ---------- QUIZ MODE ----------
+    function openQuizFromComposer() {
+      const promptText = document.getElementById('promptInput').value.trim();
+      const useSyllabus = state.inputMode === 'SYLLABUS' && state.attachedSyllabus;
+      if (!useSyllabus && !promptText) { showToast('Enter a topic or attach syllabus content first.'); return; }
+      state.lastQuizRequest = {
+        mode: useSyllabus ? 'SYLLABUS' : 'TEXT',
+        topic: promptText || (useSyllabus ? state.attachedSyllabus.name : 'Study Quiz'),
+        syllabus: useSyllabus ? state.attachedSyllabus : null,
+        focus: document.getElementById('syllabusFocusInput').value.trim(),
+        deck: null
+      };
+      startQuizGeneration(state.lastQuizRequest);
+    }
+
+    function openQuizFromDeck() {
+      if (!state.activeDeck) return;
+      stopSpeech();
+      state.lastQuizRequest = { mode: 'DECK', topic: state.activeDeck.topicTitle || 'Deck Quiz', syllabus: null, focus: '', deck: state.activeDeck };
+      startQuizGeneration(state.lastQuizRequest);
+    }
+
+    async function startQuizGeneration(req) {
+      state.quizSession = null;
+      state.quizIdx = 0;
+      state.quizAnswers = {};
+      state.quizFinished = false;
+      document.getElementById('quizOverlay').classList.add('active');
+      document.getElementById('quizTopicTitle').textContent = req.topic || 'Quiz Mode';
+      document.getElementById('quizMetaLine').textContent = `${state.quizDifficulty.label} · ${state.quizCount} Qs`;
+      document.getElementById('quizFooter').classList.add('hidden');
+      document.getElementById('quizStreakBadge').classList.add('hidden');
+      document.getElementById('quizScoreBadge').textContent = `0/${state.quizCount}`;
+      document.getElementById('quizProgressFill').style.width = '12%';
+      document.getElementById('quizBody').innerHTML = `
+        <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:36px 16px;">
+          <div class="spinner" style="width:36px;height:36px;color:var(--cyan);margin-bottom:14px;"></div>
+          <div style="font-family:var(--font-display);font-size:18px;font-weight:700;margin-bottom:6px;">Crafting ${state.quizCount} ${state.quizDifficulty.label} Questions...</div>
+          <div style="font-size:13px;color:var(--ink-muted);max-width:340px;">Building distractors, concept tags, and instant explanations in ${state.language}.</div>
+        </div>
+      `;
+
+      try {
+        const res = await postJson('/api/quiz', {
+          mode: req.mode,
+          topic: req.topic,
+          syllabus: req.syllabus,
+          focus: req.focus,
+          deck: req.deck,
+          difficulty: state.quizDifficulty,
+          count: state.quizCount,
+          language: state.language
+        });
+        state.quizSession = { topicTitle: res.topicTitle, sourceSummary: res.sourceSummary, difficulty: state.quizDifficulty.label, questions: res.questions, isRetakeWrongOnly: false };
+        renderQuizView();
+      } catch (err) {
+        document.getElementById('quizBody').innerHTML = `
+          <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:30px 16px;gap:12px;">
+            <div style="font-size:32px;">⚠</div>
+            <div style="font-family:var(--font-display);font-size:18px;font-weight:700;">Could not create quiz</div>
+            <div style="font-size:13px;color:var(--coral);max-width:360px;">${escapeHtml(err.message || 'Unknown error')}</div>
+            <button type="button" class="btn-primary-grad compact" onclick="startQuizGeneration(state.lastQuizRequest)">Retry</button>
+          </div>
+        `;
+      }
+    }
+
+    function computeQuizSummary() {
+      const qs = state.quizSession?.questions || [];
+      let correct = 0, curStreak = 0, bestStreak = 0;
+      const wrongIndices = [];
+      qs.forEach((q, i) => {
+        const picked = state.quizAnswers[i];
+        if (picked !== undefined) {
+          if (picked === q.correctIndex) { correct++; curStreak++; if (curStreak > bestStreak) bestStreak = curStreak; }
+          else { curStreak = 0; wrongIndices.push(i); }
+        } else { curStreak = 0; }
+      });
+      const total = qs.length;
+      return { total, correct, accuracy: total ? Math.round((correct * 100) / total) : 0, bestStreak, wrongIndices };
+    }
+
+    function renderQuizView() {
+      const session = state.quizSession;
+      if (!session) return;
+      const summary = computeQuizSummary();
+      document.getElementById('quizTopicTitle').textContent = session.topicTitle;
+      document.getElementById('quizMetaLine').textContent = session.isRetakeWrongOnly ? `Missed Focus · ${session.questions.length} Qs` : `${session.difficulty} · ${session.questions.length} Qs`;
+      document.getElementById('quizScoreBadge').textContent = `${summary.correct}/${summary.total}`;
+
+      const streakEl = document.getElementById('quizStreakBadge');
+      streakEl.textContent = `🔥 ${summary.bestStreak}`;
+      streakEl.classList.toggle('hidden', summary.bestStreak < 2);
+
+      if (state.quizFinished) { renderQuizResults(summary); return; }
+
+      const idx = Math.max(0, Math.min(state.quizIdx, session.questions.length - 1));
+      state.quizIdx = idx;
+      const q = session.questions[idx];
+      const selected = state.quizAnswers[idx];
+      const hasAnswered = selected !== undefined;
+      const isCorrect = hasAnswered && selected === q.correctIndex;
+      document.getElementById('quizProgressFill').style.width = `${Math.round(((idx + 1) / session.questions.length) * 100)}%`;
+
+      const letters = ['A', 'B', 'C', 'D'];
+      const optionsHtml = q.options.map((opt, oi) => {
+        let cls = 'quiz-option-row';
+        if (hasAnswered) {
+          if (oi === q.correctIndex) cls += ' correct';
+          else if (oi === selected) cls += ' wrong';
+        }
+        return `<button type="button" class="${cls}" ${hasAnswered ? 'disabled' : ''} onclick="selectQuizAnswer(${oi})">
+          <span class="quiz-letter-badge">${letters[oi] || (oi + 1)}</span>
+          <span style="flex:1;">${escapeHtml(opt)}</span>
+          ${hasAnswered && oi === q.correctIndex ? '<span style="color:var(--emerald);font-weight:700;">✓</span>' : ''}
+          ${hasAnswered && oi === selected && oi !== q.correctIndex ? '<span style="color:var(--coral);font-weight:700;">✕</span>' : ''}
+        </button>`;
+      }).join('');
+
+      document.getElementById('quizBody').innerHTML = `
+        <div class="quiz-q-card">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+            <span style="font-family:var(--font-mono);font-size:11px;font-weight:700;color:var(--cyan);">QUESTION ${idx + 1} OF ${session.questions.length}</span>
+            ${q.conceptTag ? `<span class="quiz-pill-badge" style="color:var(--purple-bright);border-color:rgba(199,125,255,0.45);">${escapeHtml(q.conceptTag)}</span>` : ''}
+          </div>
+          <div class="quiz-q-text">${escapeHtml(q.question)}</div>
+        </div>
+        <div class="quiz-options-col">${optionsHtml}</div>
+        ${hasAnswered ? `<div class="quiz-feedback-box ${isCorrect ? '' : 'wrong'}">
+          <div style="font-family:var(--font-mono);font-size:11px;font-weight:700;color:${isCorrect ? 'var(--emerald)' : 'var(--coral)'};margin-bottom:4px;">${isCorrect ? 'SPOT ON! ✓' : 'NOT QUITE — REVIEW'}</div>
+          <div>${escapeHtml(q.explanation || 'Review this concept to lock it in.')}</div>
+        </div>` : ''}
+      `;
+
+      document.getElementById('quizFooter').classList.remove('hidden');
+      document.getElementById('quizPrevBtn').disabled = idx === 0;
+      document.getElementById('quizSkipBtn').classList.toggle('hidden', hasAnswered || idx === session.questions.length - 1);
+      document.getElementById('quizNextBtn').textContent = idx === session.questions.length - 1 ? 'Finish Quiz →' : 'Next →';
+    }
+
+    function selectQuizAnswer(optIdx) { if (state.quizAnswers[state.quizIdx] === undefined) { state.quizAnswers[state.quizIdx] = optIdx; renderQuizView(); } }
+    function prevQuizQuestion() { if (state.quizIdx > 0) { state.quizIdx--; renderQuizView(); } }
+    function nextQuizQuestion() {
+      const total = state.quizSession?.questions?.length || 0;
+      if (state.quizIdx < total - 1) state.quizIdx++;
+      else state.quizFinished = true;
+      renderQuizView();
+    }
+
+    function renderQuizResults(summary) {
+      document.getElementById('quizFooter').classList.add('hidden');
+      document.getElementById('quizProgressFill').style.width = '100%';
+      const headline = summary.accuracy >= 85 ? 'Mastery Unlocked!' : (summary.accuracy >= 60 ? 'Solid Progress!' : 'Keep Sharpening!');
+      const reviewCards = state.quizSession.questions.map((q, i) => {
+        const picked = state.quizAnswers[i];
+        const ok = picked === q.correctIndex;
+        const yourAns = picked !== undefined ? q.options[picked] : 'Skipped';
+        return `<div class="quiz-review-card ${ok ? 'correct' : 'wrong'}">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;font-family:var(--font-mono);font-size:11px;">
+            <span style="color:${ok ? 'var(--emerald)' : 'var(--coral)'};font-weight:700;">Q${i + 1} · ${ok ? 'CORRECT' : (picked === undefined ? 'SKIPPED' : 'MISSED')}</span>
+            ${q.conceptTag ? `<span style="color:var(--ink-muted);">${escapeHtml(q.conceptTag)}</span>` : ''}
+          </div>
+          <div style="font-weight:600;font-size:14px;line-height:1.4;">${escapeHtml(q.question)}</div>
+          <div style="font-size:12.5px;color:var(--emerald);">Answer: ${escapeHtml(q.options[q.correctIndex] || '')}</div>
+          ${!ok ? `<div style="font-size:12px;color:var(--coral);">Your choice: ${escapeHtml(yourAns)}</div>` : ''}
+          ${q.explanation ? `<div style="font-size:12.5px;color:var(--ink-muted);line-height:1.45;">${escapeHtml(q.explanation)}</div>` : ''}
+        </div>`;
+      }).join('');
+
+      document.getElementById('quizBody').innerHTML = `
+        <div class="quiz-result-hero">
+          <div class="quiz-result-ring">${summary.accuracy}%</div>
+          <div style="font-family:var(--font-display);font-size:22px;font-weight:700;">${headline}</div>
+          <div style="font-size:13.5px;color:var(--ink-muted);">${summary.correct} of ${summary.total} correct · Best streak: ${summary.bestStreak}</div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:6px;">
+            ${summary.wrongIndices.length ? `<button type="button" class="btn-primary-grad quiz-nav" onclick="retakeWrongQuizQuestions()">Retake ${summary.wrongIndices.length} Missed</button>` : ''}
+            <button type="button" class="mini-action-btn" style="height:42px;padding:0 16px;border-color:var(--cyan);color:var(--cyan);" onclick="restartSameTopicQuiz()">↻ New Set</button>
+            <button type="button" class="mini-action-btn" style="height:42px;padding:0 16px;" onclick="closeQuizOverlay()">Done</button>
+          </div>
+        </div>
+        <div class="section-label">ANSWER REVIEW</div>
+        ${reviewCards}
+      `;
+    }
+
+    function retakeWrongQuizQuestions() {
+      const summary = computeQuizSummary();
+      if (!summary.wrongIndices.length || !state.quizSession) return;
+      state.quizSession = { ...state.quizSession, questions: summary.wrongIndices.map(i => state.quizSession.questions[i]).filter(Boolean), isRetakeWrongOnly: true };
+      state.quizIdx = 0; state.quizAnswers = {}; state.quizFinished = false;
+      renderQuizView();
+    }
+    function restartSameTopicQuiz() { if (state.lastQuizRequest) startQuizGeneration(state.lastQuizRequest); }
+    function speakCurrentQuizQuestion() {
+      const q = state.quizSession?.questions?.[state.quizIdx];
+      if (!q) return;
+      const opts = q.options.map((o, i) => `Option ${['A', 'B', 'C', 'D'][i] || (i + 1)}: ${o}`).join('. ');
+      speakText(`${q.question}. ${opts}`, state.lastQuizRequest?.deck?.languageMode || state.language);
+    }
+    function closeQuizOverlay() { stopSpeech(); document.getElementById('quizOverlay').classList.remove('active'); }
+
+    // ---------- PHOTO STUDIO ----------
+    function openPhotoStudio() { renderStudioEngineChips(); document.getElementById('photoStudioOverlay').classList.add('active'); }
+    function closePhotoStudio() { document.getElementById('photoStudioOverlay').classList.remove('active'); }
+    function setStudioRatio(r, btn) {
+      state.studioRatio = r;
+      document.querySelectorAll('#photoStudioOverlay .engine-chip[data-ratio]').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+    }
+    function handleStudioRefFile(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        state.studioRefBase64 = String(reader.result || '').split(',')[1];
+        state.studioRefMime = file.type || 'image/jpeg';
+        document.getElementById('studioRefLabel').textContent = file.name.slice(0, 12);
+        document.getElementById('studioClearRefBtn').classList.remove('hidden');
+      };
+      reader.readAsDataURL(file);
+    }
+    function clearStudioRef() {
+      state.studioRefBase64 = null; state.studioRefMime = null;
+      document.getElementById('studioRefLabel').textContent = 'Reference';
+      document.getElementById('studioClearRefBtn').classList.add('hidden');
+      document.getElementById('studioRefInput').value = '';
+    }
+    async function generateStudioPhoto() {
+      const prompt = document.getElementById('studioPromptInput').value.trim();
+      if (!prompt) return;
+      const feed = document.getElementById('studioFeed');
+      feed.insertAdjacentHTML('beforeend', `<div class="studio-msg user">${escapeHtml(prompt)}</div>`);
+      document.getElementById('studioPromptInput').value = '';
+      const sendBtn = document.getElementById('studioSendBtn');
+      sendBtn.disabled = true; sendBtn.textContent = '...';
+      try {
+        const img = await postJson('/api/studio-image', {
+          prompt, aspectRatio: state.studioRatio, refBase64: state.studioRefBase64, refMime: state.studioRefMime, model: state.selectedEngine.model
+        });
+        const safeImgUrl = safeImageUrl(img.dataUrl);
+        if (!safeImgUrl) throw new Error('Invalid image data returned by server.');
+        feed.insertAdjacentHTML('beforeend', `
+          <div class="studio-msg">
+            <div style="font-family:var(--font-mono);font-size:11px;color:var(--cyan);">Generated via ${escapeHtml(state.selectedEngine.label)}</div>
+            <img src="${safeImgUrl}" alt="${escapeHtml(prompt)}" />
+            <div style="display:flex;gap:8px;margin-top:8px;">
+              <a class="mini-action-btn" href="${safeImgUrl}" download="nano_banana_${Date.now()}.png">⬇ Save PNG</a>
+            </div>
+          </div>
+        `);
+        feed.scrollTop = feed.scrollHeight;
+      } catch (e) {
+        feed.insertAdjacentHTML('beforeend', `<div class="error-banner">${escapeHtml(e.message)}</div>`);
+      } finally {
+        sendBtn.disabled = false; sendBtn.textContent = 'Create';
+      }
+    }
+
+    function safeImageUrl(url) {
+      const s = String(url || '').trim();
+      return /^data:image\/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=]+$/i.test(s) ? s : '';
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    }
+
+    init();
+  </script>
+</body>
+</html>

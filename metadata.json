@@ -1,0 +1,6 @@
+{
+  "name": "Aura Deck",
+  "description": "Turn any topic or syllabus into an AI Flashcard Reel and Interactive Quiz Mode.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
