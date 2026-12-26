@@ -1,8 +1,11 @@
 import type {
+  ComicModelOption,
+  ComicPanel,
+  ComicStrip,
+  ComicStyleOption,
   Deck,
   ExpressionKind,
   FlashCard,
-  ImageEngineOption,
   LanguageMode,
   QuizDifficultyOption,
   QuizQuestion,
@@ -11,18 +14,41 @@ import type {
 
 export const STORAGE_KEY_DECKS = 'aura_deck_saved_v1';
 
-export const IMAGE_ENGINE_OPTIONS: ImageEngineOption[] = [
+export const COMIC_MODEL_OPTIONS: ComicModelOption[] = [
   {
-    id: 'NANO_BANANA_LITE',
-    label: 'Nano Banana Lite',
-    shortLabel: 'NB Lite',
-    model: 'gemini-3.1-flash-lite-image',
+    id: 'CF_FLUX_SCHNELL',
+    label: 'FLUX.1 Schnell',
+    shortLabel: 'FLUX.1',
+    model: '@cf/black-forest-labs/flux-1-schnell',
   },
   {
-    id: 'NANO_BANANA_3',
-    label: 'Nano Banana 3',
-    shortLabel: 'NB 3',
-    model: 'gemini-nano-banana-3',
+    id: 'CF_SDXL',
+    label: 'SDXL Base 1.0',
+    shortLabel: 'SDXL',
+    model: '@cf/stabilityai/stable-diffusion-xl-base-1.0',
+  },
+];
+
+export const COMIC_STYLE_OPTIONS: ComicStyleOption[] = [
+  {
+    id: 'CLASSIC',
+    label: 'Classic Comic',
+    promptHint: 'vibrant classic comic book illustration, bold black ink outlines, halftone dots, dynamic framing, clean cel shading, no text or speech bubbles in the image',
+  },
+  {
+    id: 'MANGA',
+    label: 'Manga',
+    promptHint: 'expressive Japanese manga illustration, crisp ink linework, dramatic speed lines, clean screentone shading, no text or speech bubbles in the image',
+  },
+  {
+    id: 'CYBERPUNK',
+    label: 'Cyberpunk',
+    promptHint: 'stylized sci-fi graphic novel panel, deep indigo and electric cyan lighting, dramatic comic shadows, bold ink lines, no text or speech bubbles in the image',
+  },
+  {
+    id: 'CHIBI',
+    label: 'Chibi Study',
+    promptHint: 'charming educational chibi comic art, friendly expressive characters, bright clear colors, thick playful outlines, no text or speech bubbles in the image',
   },
 ];
 
@@ -57,7 +83,47 @@ export const QUICK_SPARKS = [
   'TCP vs UDP Networking',
 ];
 
-export const STUDIO_RATIOS = ['9:16', '1:1', '3:4', '16:9'] as const;
+export const DEMO_COMIC_STRIP: ComicStrip = {
+  id: 'sample_attention_comic',
+  topicTitle: 'How Self-Attention Works',
+  styleId: 'CLASSIC',
+  styleLabel: 'Classic Comic',
+  modelId: 'CF_FLUX_SCHNELL',
+  modelLabel: 'FLUX.1 Schnell',
+  mode: 'STRIP_4',
+  language: 'ENGLISH',
+  isSample: true,
+  panels: [
+    {
+      panelNumber: 1,
+      title: 'The Crowded Sentence',
+      caption: 'Old models read word by word... by the end, I forgot the start!',
+      visualPrompt: 'A student overwhelmed by floating glowing word blocks lined up in a long queue',
+      sampleArtId: 'attn_1',
+    },
+    {
+      panelNumber: 2,
+      title: 'Enter Q, K & V',
+      caption: 'Query asks, Key waves its badge, and Value carries the real meaning!',
+      visualPrompt: 'Three comic heroes labeled Q, K, and V standing dynamically in a futuristic classroom',
+      sampleArtId: 'attn_2',
+    },
+    {
+      panelNumber: 3,
+      title: 'Spotlight on Meaning',
+      caption: 'Dot-product scores light up the words that actually belong together.',
+      visualPrompt: 'Bright cyan spotlight beams connecting matching floating tokens across a dark stage',
+      sampleArtId: 'attn_3',
+    },
+    {
+      panelNumber: 4,
+      title: 'Instant Context!',
+      caption: 'All tokens linked in parallel — now the whole sentence clicks at once!',
+      visualPrompt: 'A smiling superhero robot holding a glowing neural web connecting every word harmoniously',
+      sampleArtId: 'attn_4',
+    },
+  ],
+};
 
 export interface CuratedWisdomEntry {
   expression: string;
@@ -416,3 +482,86 @@ export function loadSavedDecksFromStorage(): Deck[] {
     return [];
   }
 }
+
+export function buildComicImagePrompt(scenePrompt: string, style: ComicStyleOption): string {
+  const cleanScene = String(scenePrompt || '').trim().slice(0, 420);
+  if (!cleanScene) return '';
+  return `${cleanScene}. Style: ${style.promptHint}`;
+}
+
+export function normalizeComicPanels(rawPanels: unknown, fallbackTopic: string): ComicPanel[] {
+  if (!Array.isArray(rawPanels)) return [];
+  return rawPanels
+    .filter((p): p is Record<string, unknown> => Boolean(p && typeof p === 'object'))
+    .slice(0, 4)
+    .map((p, idx) => {
+      const title = String(p.title ?? `Panel ${idx + 1}`).trim().slice(0, 60) || `Panel ${idx + 1}`;
+      const caption = String(p.caption ?? '').trim().slice(0, 180);
+      const visualPrompt =
+        String(p.visualPrompt ?? p.prompt ?? `${fallbackTopic} scene ${idx + 1}`).trim().slice(0, 420);
+      return {
+        panelNumber: idx + 1,
+        title,
+        caption: caption || title,
+        visualPrompt,
+      };
+    })
+    .filter((p) => p.visualPrompt.length > 0);
+}
+
+export function isValidCloudflareAccountId(accountId: string): boolean {
+  const cleaned = String(accountId || '').trim();
+  return /^[a-fA-F0-9]{16,64}$/.test(cleaned) || /^[a-zA-Z0-9_-]{16,64}$/.test(cleaned);
+}
+
+export function isSafeDataImageUrl(url: string | undefined): boolean {
+  if (!url) return false;
+  return /^data:image\/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=]+$/i.test(url.trim());
+}
+
+export function parseCloudflareImagePayload(
+  contentType: string,
+  rawBytes: Uint8Array
+): { dataUrl: string; mimeType: string; base64: string } {
+  const lowerType = String(contentType || '').toLowerCase();
+  if (lowerType.includes('application/json')) {
+    const text = new TextDecoder().decode(rawBytes);
+    const json = JSON.parse(text) as {
+      success?: boolean;
+      errors?: Array<{ message?: string }>;
+      result?: { image?: string };
+      image?: string;
+    };
+    if (json.success === false) {
+      const errMsg = json.errors?.[0]?.message || 'Cloudflare Workers AI returned an error.';
+      throw new Error(errMsg);
+    }
+    const b64 = String(json.result?.image || json.image || '').trim();
+    if (!b64) {
+      throw new Error('Cloudflare Workers AI did not return image data.');
+    }
+    const mimeType = b64.startsWith('iVBOR') ? 'image/png' : 'image/jpeg';
+    return {
+      dataUrl: `data:${mimeType};base64,${b64}`,
+      mimeType,
+      base64: b64,
+    };
+  }
+
+  if (!rawBytes.byteLength) {
+    throw new Error('Cloudflare Workers AI returned an empty image.');
+  }
+  const mimeType = lowerType.includes('jpeg') || lowerType.includes('jpg') ? 'image/jpeg' : 'image/png';
+  let binary = '';
+  const chunkSize = 0x8000;
+  for (let i = 0; i < rawBytes.length; i += chunkSize) {
+    binary += String.fromCharCode(...rawBytes.subarray(i, i + chunkSize));
+  }
+  const base64 = btoa(binary);
+  return {
+    dataUrl: `data:${mimeType};base64,${base64}`,
+    mimeType,
+    base64,
+  };
+}
+

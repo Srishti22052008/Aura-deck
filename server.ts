@@ -4,7 +4,17 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { GoogleGenAI } from '@google/genai';
-import { extractJsonString, normalizeDeckCards, normalizeQuizQuestions } from './src/utils/auraLogic.ts';
+import {
+  buildComicImagePrompt,
+  COMIC_MODEL_OPTIONS,
+  COMIC_STYLE_OPTIONS,
+  extractJsonString,
+  isValidCloudflareAccountId,
+  normalizeComicPanels,
+  normalizeDeckCards,
+  normalizeQuizQuestions,
+  parseCloudflareImagePayload,
+} from './src/utils/auraLogic.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -184,7 +194,13 @@ async function startServer() {
   app.use(express.json({ limit: '25mb' }));
 
   app.get('/api/health', (_req, res) => {
-    res.json({ ok: true, hasApiKey: Boolean(process.env.GEMINI_API_KEY) });
+    const cfAccountId = (process.env.CLOUDFLARE_ACCOUNT_ID || '').trim();
+    const cfToken = (process.env.CLOUDFLARE_API_TOKEN || '').trim();
+    res.json({
+      ok: true,
+      hasApiKey: Boolean(process.env.GEMINI_API_KEY),
+      hasCloudflareConfig: Boolean(cfAccountId && cfToken),
+    });
   });
 
   app.post('/api/reel', async (req, res) => {
@@ -360,59 +376,154 @@ ${sourceBlock}`;
     }
   });
 
-  app.post('/api/studio-image', async (req, res) => {
+  app.post('/api/comic-script', async (req, res) => {
     try {
-      const { prompt, aspectRatio, refBase64, refMime, model } = req.body ?? {};
-      if (!String(prompt || '').trim()) {
-        res.status(400).json({ error: 'Describe an image to create or edit.' });
+      const { prompt, styleId, language } = req.body ?? {};
+      const cleanPrompt = String(prompt || '').trim().slice(0, 600);
+      if (!cleanPrompt) {
+        res.status(400).json({ error: 'Enter a topic or story idea for your comic first.' });
         return;
       }
 
-      const ai = getGeminiClient();
-      const selectedModel =
-        model === 'gemini-nano-banana-3' ? 'gemini-nano-banana-3' : 'gemini-3.1-flash-lite-image';
+      const style = COMIC_STYLE_OPTIONS.find((s) => s.id === styleId) || COMIC_STYLE_OPTIONS[0];
+      const langDirective =
+        language === 'HINGLISH'
+          ? 'Write topicTitle, panel titles, and short punchy comic captions in natural Hinglish (Romanized Hindi + English, NO Devanagari). Keep visualPrompt in descriptive English.'
+          : 'Write topicTitle, panel titles, comic captions, and visualPrompt in crisp, energetic English.';
 
-      const input =
-        refBase64 && refMime
-          ? [
-              { type: 'image' as const, data: String(refBase64), mime_type: String(refMime) },
-              { type: 'text' as const, text: `${prompt}. High studio quality.` },
-            ]
-          : `${prompt}. High studio quality.`;
+      const systemPrompt = `You are Aura Deck's AI Comic Writer. Turn any study concept or story idea into a fun, crystal-clear 4-panel educational comic strip. Return strict JSON:
+{
+  "topicTitle": "Short punchy comic title",
+  "panels": [
+    {
+      "panelNumber": 1,
+      "title": "2-4 word beat title",
+      "caption": "Short comic speech bubble or narration line (max 14 words)",
+      "visualPrompt": "Concrete vivid visual scene description for an AI image model, naming characters, actions, props, and mood. Do NOT include any text, letters, or speech bubbles in the visualPrompt."
+    }
+  ]
+}
+Include EXACTLY 4 distinct sequential panels that tell a mini story with a clear takeaway. Style context: ${style.label}. ${langDirective}`;
 
-      const interaction = await ai.interactions.create(
-        {
-          model: selectedModel,
-          input,
-          response_format: {
-            type: 'image',
-            aspect_ratio: aspectRatio || '9:16',
-          },
-          store: false,
-        },
-        { timeout: 25000, maxRetries: 0 }
+      const parsed = await runJsonInteraction(
+        `Create a 4-panel comic strip about: ${cleanPrompt}`,
+        systemPrompt
       );
-
-      const img = interaction.output_image;
-      if (!img?.data) {
-        res.status(502).json({ error: 'Image model did not return an image.' });
+      const panels = normalizeComicPanels(parsed?.panels, cleanPrompt);
+      if (!panels.length) {
+        res.status(502).json({ error: 'Could not script comic panels. Please try again.' });
         return;
       }
-      const mimeType = img.mime_type || 'image/png';
+
       res.json({
-        dataUrl: `data:${mimeType};base64,${img.data}`,
-        mimeType,
-        base64: img.data,
+        topicTitle: String(parsed?.topicTitle || cleanPrompt).trim().slice(0, 80),
+        panels,
       });
     } catch (err) {
-      const rawMessage = err instanceof Error ? err.message : 'Image generation failed.';
-      if (/429|limit:\s*0|RESOURCE_EXHAUSTED|too_many_requests|Free Tier/i.test(rawMessage)) {
-        res.status(429).json({
+      const message = err instanceof Error ? err.message : 'Failed to write comic script.';
+      res.status(500).json({ error: message });
+    }
+  });
+
+  app.post('/api/comic-panel', async (req, res) => {
+    try {
+      const { prompt, styleId, modelId } = req.body ?? {};
+      const cleanPrompt = String(prompt || '').trim().slice(0, 600);
+      if (!cleanPrompt) {
+        res.status(400).json({ error: 'Describe a comic panel scene first.' });
+        return;
+      }
+
+      const accountId = (process.env.CLOUDFLARE_ACCOUNT_ID || '').trim();
+      const apiToken = (process.env.CLOUDFLARE_API_TOKEN || '').trim();
+      if (!accountId || !apiToken) {
+        res.status(503).json({
           error:
-            'Nano Banana image generation requires a billing-enabled Gemini API key in Settings > Secrets (free-tier keys have 0 quota for image models).',
+            'Cloudflare Workers AI is not configured yet. Add CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN in your server environment variables (Render or AI Studio Secrets).',
         });
         return;
       }
+      if (!isValidCloudflareAccountId(accountId)) {
+        res.status(500).json({
+          error: 'CLOUDFLARE_ACCOUNT_ID looks invalid. Double-check the Account ID copied from your Cloudflare dashboard.',
+        });
+        return;
+      }
+
+      const selectedModel =
+        COMIC_MODEL_OPTIONS.find((m) => m.id === modelId) || COMIC_MODEL_OPTIONS[0];
+      const selectedStyle =
+        COMIC_STYLE_OPTIONS.find((s) => s.id === styleId) || COMIC_STYLE_OPTIONS[0];
+      const fullPrompt = buildComicImagePrompt(cleanPrompt, selectedStyle);
+
+      const cfUrl = `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(
+        accountId
+      )}/ai/run/${selectedModel.model}`;
+
+      const payload =
+        selectedModel.id === 'CF_SDXL'
+          ? {
+              prompt: fullPrompt,
+              negative_prompt:
+                'blurry, low quality, distorted hands, extra limbs, watermark, text, speech bubble, letters, signature',
+              width: 1024,
+              height: 1024,
+              num_steps: 20,
+            }
+          : {
+              prompt: fullPrompt,
+              steps: 4,
+            };
+
+      const cfRes = await fetch(cfUrl, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${apiToken}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(payload),
+        signal: AbortSignal.timeout(45000),
+      });
+
+      if (!cfRes.ok) {
+        const errBody = await cfRes.text().catch(() => '');
+        if (cfRes.status === 401 || cfRes.status === 403) {
+          res.status(cfRes.status).json({
+            error:
+              'Cloudflare API token was rejected. Make sure your token has Workers AI (Read + Edit) permissions and matches your Account ID.',
+          });
+          return;
+        }
+        if (cfRes.status === 429) {
+          res.status(429).json({
+            error:
+              'Cloudflare Workers AI daily free quota reached. Wait for reset or switch model and try again.',
+          });
+          return;
+        }
+        let detail = `Cloudflare Workers AI failed (${cfRes.status}).`;
+        try {
+          const parsedErr = JSON.parse(errBody) as { errors?: Array<{ message?: string }> };
+          if (parsedErr.errors?.[0]?.message) {
+            detail = parsedErr.errors[0].message;
+          }
+        } catch {
+          // Keep generic detail
+        }
+        res.status(cfRes.status >= 500 ? 502 : cfRes.status).json({ error: detail });
+        return;
+      }
+
+      const contentType = cfRes.headers.get('content-type') || '';
+      const rawBytes = new Uint8Array(await cfRes.arrayBuffer());
+      const image = parseCloudflareImagePayload(contentType, rawBytes);
+
+      res.json({
+        ...image,
+        modelLabel: selectedModel.label,
+      });
+    } catch (err) {
+      const rawMessage = err instanceof Error ? err.message : 'Comic generation failed.';
       res.status(500).json({ error: rawMessage });
     }
   });

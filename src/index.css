@@ -858,18 +858,62 @@ a:focus-visible {
   color: var(--ink);
 }
 
-.studio-msg {
-  padding: 12px 14px;
-  border-radius: 18px;
-  background: var(--surface);
+.comic-welcome {
+  border-radius: 24px;
   border: 1px solid var(--outline);
-  max-width: 90%;
+  background: linear-gradient(145deg, rgba(28, 24, 54, 0.88), rgba(14, 24, 42, 0.86));
+  padding: 24px;
 }
 
-.studio-msg.user {
-  align-self: flex-end;
-  background: rgba(157, 78, 221, 0.18);
-  border-color: rgba(199, 125, 255, 0.45);
+.comic-strip-card {
+  border-radius: 22px;
+  border: 1px solid var(--outline);
+  background: rgba(19, 17, 38, 0.88);
+  padding: 16px;
+}
+
+.comic-panel {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 14px;
+  border: 3px solid #090814;
+  background: #ffffff;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+}
+
+.comic-panel-art {
+  position: relative;
+  aspect-ratio: 16 / 10;
+  width: 100%;
+  background: #131126;
+  overflow: hidden;
+}
+
+.comic-panel-num {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 2;
+  min-width: 28px;
+  height: 26px;
+  padding: 0 7px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  border: 2px solid #090814;
+  background: #ffd166;
+  color: #090814;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.comic-panel-caption {
+  border-top: 3px solid #090814;
+  background: #fffdf5;
+  padding: 10px 12px;
 }
 
 .modal-backdrop {

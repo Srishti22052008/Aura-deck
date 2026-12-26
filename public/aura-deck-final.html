@@ -781,8 +781,8 @@
     .quiz-review-card.correct { border-color: rgba(46, 196, 182, 0.55); }
     .quiz-review-card.wrong { border-color: rgba(255, 94, 126, 0.55); }
 
-    /* Photo Studio */
-    .studio-shell { width: 100%; max-width: 680px; height: 100%; display: flex; flex-direction: column; }
+    /* AI Comic Studio */
+    .studio-shell { width: 100%; max-width: 920px; height: 100%; display: flex; flex-direction: column; }
     .studio-header {
       padding: 12px 16px;
       display: flex;
@@ -793,13 +793,23 @@
     }
     .studio-title-wrap { display: flex; align-items: center; gap: 10px; min-width: 0; }
     .studio-title-text { min-width: 0; }
-    .studio-title-main { font-family: var(--font-display); font-size: 15px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .studio-title-main { font-family: var(--font-display); font-size: 16px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .studio-title-sub { font-family: var(--font-mono); font-size: 11px; color: var(--cyan); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .studio-feed { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
-    .studio-msg { padding: 12px 14px; border-radius: 18px; background: var(--surface); border: 1px solid var(--outline); max-width: 90%; }
-    .studio-msg.user { align-self: flex-end; background: rgba(157, 78, 221, 0.18); border-color: rgba(199, 125, 255, 0.45); }
-    .studio-msg img { margin-top: 8px; width: 100%; max-height: 360px; object-fit: contain; border-radius: 14px; background: #070611; }
-    .studio-composer { padding: 12px 16px 18px; border-top: 1px solid var(--outline); background: rgba(19, 17, 38, 0.94); }
+    .studio-feed { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 16px; }
+    .comic-welcome { border-radius: 24px; border: 1px solid var(--outline); background: linear-gradient(145deg, rgba(28,24,54,0.88), rgba(14,24,42,0.86)); padding: 24px; }
+    .comic-strip-card { border-radius: 22px; border: 1px solid var(--outline); background: rgba(19, 17, 38, 0.88); padding: 16px; }
+    .comic-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .comic-grid.single { grid-template-columns: minmax(0, 1fr); max-width: 540px; }
+    @media (max-width: 600px) { .comic-grid { grid-template-columns: minmax(0, 1fr); } }
+    .comic-panel { display: flex; flex-direction: column; overflow: hidden; border-radius: 14px; border: 3px solid #090814; background: #ffffff; box-shadow: 0 6px 18px rgba(0,0,0,0.35); }
+    .comic-panel-art { position: relative; aspect-ratio: 16 / 10; width: 100%; background: #131126; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+    .comic-panel-art img, .comic-panel-art svg { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .comic-panel-num { position: absolute; top: 8px; left: 8px; z-index: 2; min-width: 28px; height: 26px; padding: 0 7px; display: inline-flex; align-items: center; justify-content: center; border-radius: 6px; border: 2px solid #090814; background: #FFD166; color: #090814; font-family: var(--font-mono); font-size: 12px; font-weight: 700; }
+    .comic-panel-caption { border-top: 3px solid #090814; background: #FFFDF5; padding: 10px 12px; }
+    .comic-panel-title { font-size: 12px; font-weight: 700; color: #1A1633; }
+    .comic-panel-text { margin-top: 2px; font-size: 13px; font-weight: 600; line-height: 1.35; color: #090814; }
+    .comic-note { border-radius: 16px; border: 1px solid rgba(255,209,102,0.45); background: rgba(255,209,102,0.1); padding: 12px 14px; font-size: 13px; line-height: 1.45; color: var(--ink); }
+    .studio-composer { padding: 12px 16px 18px; border-top: 1px solid var(--outline); background: rgba(19, 17, 38, 0.96); }
 
     /* Modals */
     .modal-backdrop {
@@ -881,7 +891,7 @@
           </button>
         </div>
         <div style="display:flex;gap:6px;align-items:center;">
-          <button type="button" class="icon-circle-btn cyan-ring" title="Nano Banana Photo Studio" aria-label="Open Nano Banana Photo Studio" onclick="openPhotoStudio()">✦</button>
+          <button type="button" class="icon-circle-btn cyan-ring" title="AI Comic Studio" aria-label="Open AI Comic Studio" onclick="openComicStudio()">✦</button>
           <button id="composerSavedBtn" type="button" class="icon-circle-btn" title="Saved Decks" aria-label="Open Saved Decks (0)" onclick="openSavedModal()">
             🔖<span id="savedBadge" class="badge-dot hidden">0</span>
           </button>
@@ -978,8 +988,8 @@
             <div id="quizCountChips" class="quiz-chip-row" role="group" aria-label="Quiz length"></div>
           </div>
 
-          <button type="button" class="btn-studio" onclick="openPhotoStudio()">
-            <span aria-hidden="true">✦</span><span>Open Nano Banana Studio</span>
+          <button type="button" class="btn-studio" onclick="openComicStudio()">
+            <span aria-hidden="true">✦</span><span>Open AI Comic Studio</span>
           </button>
           <p style="text-align:center;font-family:var(--font-mono);font-size:11px;color:var(--ink-subtle);margin-top:4px;">
             Interactive Quiz Mode · Works with any topic, syllabus, or flashcard deck
@@ -1057,42 +1067,31 @@
     </div>
   </div>
 
-  <!-- PHOTO STUDIO OVERLAY -->
-  <div id="photoStudioOverlay" class="overlay-screen" role="dialog" aria-modal="true" aria-label="Nano Banana Studio">
+  <!-- AI COMIC STUDIO OVERLAY -->
+  <div id="comicStudioOverlay" class="overlay-screen" role="dialog" aria-modal="true" aria-label="AI Comic Studio">
     <div class="studio-shell">
       <div class="studio-header">
         <div class="studio-title-wrap">
-          <button type="button" class="icon-circle-btn" style="width:40px;height:40px;" aria-label="Back from Nano Banana Studio" onclick="closePhotoStudio()">←</button>
+          <button type="button" class="icon-circle-btn" style="width:44px;height:44px;" aria-label="Back from AI Comic Studio" onclick="closeComicStudio()">←</button>
           <div class="studio-title-text">
-            <div class="studio-title-main">Nano Banana Studio</div>
-            <div class="studio-title-sub">Visual Assistant</div>
+            <div class="studio-title-main">AI Comic Studio</div>
+            <div class="studio-title-sub">Cloudflare Workers AI</div>
           </div>
         </div>
-        <div id="studioEngineChipWrap" class="engine-row"></div>
+        <div id="comicModelChipWrap" class="engine-row" role="group" aria-label="Cloudflare model"></div>
       </div>
 
-      <div id="studioFeed" class="studio-feed">
-        <div class="studio-msg">
-          <div style="font-size:13.5px;line-height:1.5;color:var(--ink-muted);">
-            Describe any scene, study diagram, or attach a reference photo to generate and edit images with Gemini Nano Banana models.
-          </div>
-        </div>
-      </div>
+      <div id="comicFeed" class="studio-feed"></div>
 
       <div class="studio-composer">
-        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;align-items:center;">
-          <span class="engine-label">RATIO:</span>
-          <button type="button" class="engine-chip active" data-ratio="9:16" onclick="setStudioRatio('9:16', this)">9:16</button>
-          <button type="button" class="engine-chip" data-ratio="1:1" onclick="setStudioRatio('1:1', this)">1:1</button>
-          <button type="button" class="engine-chip" data-ratio="3:4" onclick="setStudioRatio('3:4', this)">3:4</button>
-          <button type="button" class="engine-chip" data-ratio="16:9" onclick="setStudioRatio('16:9', this)">16:9</button>
-          <button type="button" class="mini-action-btn" style="margin-left:auto;" onclick="document.getElementById('studioRefInput').click()">📎 <span id="studioRefLabel">Reference</span></button>
-          <button id="studioClearRefBtn" type="button" class="mini-action-btn hidden" aria-label="Remove reference image" onclick="clearStudioRef()">✕</button>
-          <input id="studioRefInput" type="file" accept="image/*" class="hidden" aria-label="Attach reference photo" onchange="handleStudioRefFile(this.files[0])" />
+        <div style="display:flex;gap:6px;flex-wrap:nowrap;overflow-x:auto;margin-bottom:8px;padding-bottom:2px;align-items:center;">
+          <button type="button" class="engine-chip active" data-comic-mode="STRIP_4" onclick="setComicMode('STRIP_4', this)">4-Panel Strip</button>
+          <button type="button" class="engine-chip" data-comic-mode="SINGLE" onclick="setComicMode('SINGLE', this)">Single Panel</button>
+          <div id="comicStyleChipWrap" style="display:flex;gap:6px;flex-wrap:nowrap;flex-shrink:0;" role="group" aria-label="Comic art style"></div>
         </div>
         <div style="display:flex;gap:8px;">
-          <input id="studioPromptInput" class="compact-input" style="height:44px;" aria-label="Image generation prompt" placeholder="Describe an image to create or edit..." />
-          <button id="studioSendBtn" type="button" class="btn-primary-grad compact" onclick="generateStudioPhoto()">Create</button>
+          <input id="comicPromptInput" class="compact-input" style="height:44px;" aria-label="Comic topic or scene description" placeholder="Enter a study topic for a 4-panel comic..." />
+          <button id="comicSendBtn" type="button" class="btn-primary-grad compact" onclick="generateComic()">Generate</button>
         </div>
       </div>
     </div>
@@ -1115,10 +1114,29 @@
   <script>
     const STORAGE_KEY_DECKS = 'aura_deck_saved_v1';
 
-    const IMAGE_ENGINE_OPTIONS = [
-      { id: 'NANO_BANANA_LITE', label: 'Nano Banana Lite', shortLabel: 'NB Lite', model: 'gemini-3.1-flash-lite-image' },
-      { id: 'NANO_BANANA_3', label: 'Nano Banana 3', shortLabel: 'NB 3', model: 'gemini-nano-banana-3' }
+    const COMIC_MODEL_OPTIONS = [
+      { id: 'CF_FLUX_SCHNELL', label: 'FLUX.1 Schnell', shortLabel: 'FLUX.1' },
+      { id: 'CF_SDXL', label: 'SDXL Base 1.0', shortLabel: 'SDXL' }
     ];
+    const COMIC_STYLE_OPTIONS = [
+      { id: 'CLASSIC', label: 'Classic Comic' },
+      { id: 'MANGA', label: 'Manga' },
+      { id: 'CYBERPUNK', label: 'Cyberpunk' },
+      { id: 'CHIBI', label: 'Chibi Study' }
+    ];
+    const DEMO_COMIC_STRIP = {
+      id: 'sample_attention_comic',
+      topicTitle: 'How Self-Attention Works',
+      styleLabel: 'Classic Comic',
+      modelLabel: 'Sample Preview',
+      isSample: true,
+      panels: [
+        { panelNumber: 1, title: 'The Crowded Sentence', caption: 'Old models read word by word... by the end, I forgot the start!' },
+        { panelNumber: 2, title: 'Enter Q, K & V', caption: 'Query asks, Key waves its badge, and Value carries the real meaning!' },
+        { panelNumber: 3, title: 'Spotlight on Meaning', caption: 'Dot-product scores light up the words that actually belong together.' },
+        { panelNumber: 4, title: 'Instant Context!', caption: 'All tokens linked in parallel — now the whole sentence clicks at once!' }
+      ]
+    };
 
     const QUIZ_DIFFICULTIES = [
       { id: 'QUICK', label: 'Quick', subtitle: 'Core recall & definitions', directive: 'Focus on clear foundational recall, key definitions, and high-yield core facts.' },
@@ -1188,7 +1206,11 @@
       language: 'ENGLISH',
       quizDifficulty: QUIZ_DIFFICULTIES[1],
       quizCount: 5,
-      selectedEngine: IMAGE_ENGINE_OPTIONS[0],
+      selectedComicModel: COMIC_MODEL_OPTIONS[0],
+      selectedComicStyle: COMIC_STYLE_OPTIONS[0],
+      comicMode: 'STRIP_4',
+      comicStrips: [],
+      hasCloudflareConfig: null,
       attachedSyllabus: null,
       activeDeck: null,
       currentCardIdx: 0,
@@ -1199,10 +1221,7 @@
       quizIdx: 0,
       quizAnswers: {},
       quizFinished: false,
-      lastQuizRequest: null,
-      studioRatio: '9:16',
-      studioRefBase64: null,
-      studioRefMime: null
+      lastQuizRequest: null
     };
 
     let activeAudio = null;
@@ -1213,11 +1232,12 @@
 
     function init() {
       renderQuizConfig();
-      renderStudioEngineChips();
+      renderComicChips();
+      renderComicFeed();
       updateSavedBadges();
       setupReelNavigation();
-      document.getElementById('studioPromptInput').addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') generateStudioPhoto();
+      document.getElementById('comicPromptInput').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') generateComic();
       });
     }
 
@@ -1409,15 +1429,22 @@
     function setQuizDifficulty(id) { state.quizDifficulty = QUIZ_DIFFICULTIES.find(d => d.id === id) || QUIZ_DIFFICULTIES[1]; renderQuizConfig(); }
     function setQuizCount(n) { state.quizCount = n; renderQuizConfig(); }
 
-    function renderStudioEngineChips() {
-      document.getElementById('studioEngineChipWrap').innerHTML = IMAGE_ENGINE_OPTIONS.map(e =>
-        `<button type="button" class="engine-chip ${state.selectedEngine.id === e.id ? 'active' : ''}" onclick="selectStudioEngine('${e.id}')">${e.shortLabel}</button>`
+    function renderComicChips() {
+      document.getElementById('comicModelChipWrap').innerHTML = COMIC_MODEL_OPTIONS.map(m =>
+        `<button type="button" class="engine-chip ${state.selectedComicModel.id === m.id ? 'active' : ''}" onclick="selectComicModel('${m.id}')">${escapeHtml(m.shortLabel)}</button>`
+      ).join('');
+      document.getElementById('comicStyleChipWrap').innerHTML = COMIC_STYLE_OPTIONS.map(s =>
+        `<button type="button" class="engine-chip ${state.selectedComicStyle.id === s.id ? 'active' : ''}" onclick="selectComicStyle('${s.id}')">${escapeHtml(s.label)}</button>`
       ).join('');
     }
-    function selectStudioEngine(id) {
-      state.selectedEngine = IMAGE_ENGINE_OPTIONS.find(e => e.id === id) || IMAGE_ENGINE_OPTIONS[0];
-      renderStudioEngineChips();
-      showToast(`Studio engine: ${state.selectedEngine.label}`);
+    function selectComicModel(id) {
+      state.selectedComicModel = COMIC_MODEL_OPTIONS.find(m => m.id === id) || COMIC_MODEL_OPTIONS[0];
+      renderComicChips();
+      showToast(`Comic model: ${state.selectedComicModel.label}`);
+    }
+    function selectComicStyle(id) {
+      state.selectedComicStyle = COMIC_STYLE_OPTIONS.find(s => s.id === id) || COMIC_STYLE_OPTIONS[0];
+      renderComicChips();
     }
 
     function triggerFilePick(accept) {
@@ -1977,59 +2004,144 @@
     }
     function closeQuizOverlay() { stopSpeech(); document.getElementById('quizOverlay').classList.remove('active'); }
 
-    // ---------- PHOTO STUDIO ----------
-    function openPhotoStudio() { renderStudioEngineChips(); document.getElementById('photoStudioOverlay').classList.add('active'); }
-    function closePhotoStudio() { document.getElementById('photoStudioOverlay').classList.remove('active'); }
-    function setStudioRatio(r, btn) {
-      state.studioRatio = r;
-      document.querySelectorAll('#photoStudioOverlay .engine-chip[data-ratio]').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-    }
-    function handleStudioRefFile(file) {
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        state.studioRefBase64 = String(reader.result || '').split(',')[1];
-        state.studioRefMime = file.type || 'image/jpeg';
-        document.getElementById('studioRefLabel').textContent = file.name.slice(0, 12);
-        document.getElementById('studioClearRefBtn').classList.remove('hidden');
-      };
-      reader.readAsDataURL(file);
-    }
-    function clearStudioRef() {
-      state.studioRefBase64 = null; state.studioRefMime = null;
-      document.getElementById('studioRefLabel').textContent = 'Reference';
-      document.getElementById('studioClearRefBtn').classList.add('hidden');
-      document.getElementById('studioRefInput').value = '';
-    }
-    async function generateStudioPhoto() {
-      const prompt = document.getElementById('studioPromptInput').value.trim();
-      if (!prompt) return;
-      const feed = document.getElementById('studioFeed');
-      feed.insertAdjacentHTML('beforeend', `<div class="studio-msg user">${escapeHtml(prompt)}</div>`);
-      document.getElementById('studioPromptInput').value = '';
-      const sendBtn = document.getElementById('studioSendBtn');
-      sendBtn.disabled = true; sendBtn.textContent = '...';
+    // ---------- AI COMIC STUDIO (CLOUDFLARE WORKERS AI) ----------
+    async function openComicStudio() {
+      renderComicChips();
+      document.getElementById('comicStudioOverlay').classList.add('active');
       try {
-        const img = await postJson('/api/studio-image', {
-          prompt, aspectRatio: state.studioRatio, refBase64: state.studioRefBase64, refMime: state.studioRefMime, model: state.selectedEngine.model
-        });
-        const safeImgUrl = safeImageUrl(img.dataUrl);
-        if (!safeImgUrl) throw new Error('Invalid image data returned by server.');
-        feed.insertAdjacentHTML('beforeend', `
-          <div class="studio-msg">
-            <div style="font-family:var(--font-mono);font-size:11px;color:var(--cyan);">Generated via ${escapeHtml(state.selectedEngine.label)}</div>
-            <img src="${safeImgUrl}" alt="${escapeHtml(prompt)}" />
-            <div style="display:flex;gap:8px;margin-top:8px;">
-              <a class="mini-action-btn" href="${safeImgUrl}" download="nano_banana_${Date.now()}.png">⬇ Save PNG</a>
+        const res = await fetch(`${API_BASE}/api/health`);
+        const data = await res.json().catch(() => ({}));
+        state.hasCloudflareConfig = Boolean(data && data.hasCloudflareConfig);
+      } catch {
+        state.hasCloudflareConfig = null;
+      }
+      renderComicFeed();
+    }
+    function closeComicStudio() { document.getElementById('comicStudioOverlay').classList.remove('active'); }
+    function setComicMode(mode, btn) {
+      state.comicMode = mode;
+      document.querySelectorAll('#comicStudioOverlay [data-comic-mode]').forEach(b => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      document.getElementById('comicPromptInput').placeholder =
+        mode === 'STRIP_4' ? 'Enter a study topic for a 4-panel comic...' : 'Describe a single comic panel to draw...';
+    }
+    function getSamplePanelSvg(num) {
+      if (num === 1) return `<svg viewBox="0 0 360 220" role="img" aria-label="Panel 1"><rect width="360" height="220" fill="#2A184C"/><rect x="26" y="28" width="76" height="32" rx="7" fill="#FFD166" stroke="#090814" stroke-width="3"/><text x="64" y="49" text-anchor="middle" fill="#090814" font-size="13" font-weight="800">WORD 1</text><rect x="136" y="22" width="78" height="32" rx="7" fill="#72EFDD" stroke="#090814" stroke-width="3"/><text x="175" y="43" text-anchor="middle" fill="#090814" font-size="13" font-weight="800">WORD 2</text><rect x="246" y="34" width="78" height="32" rx="7" fill="#FF5E7E" stroke="#090814" stroke-width="3"/><text x="285" y="55" text-anchor="middle" fill="#090814" font-size="13" font-weight="800">WORD 3</text><circle cx="180" cy="132" r="34" fill="#FFD6BA" stroke="#090814" stroke-width="3.5"/><circle cx="168" cy="130" r="4" fill="#090814"/><circle cx="192" cy="130" r="4" fill="#090814"/><path d="M168 148 Q180 140 192 148" fill="none" stroke="#090814" stroke-width="3" stroke-linecap="round"/><path d="M134 220 C138 172,222 172,226 220Z" fill="#00B4D8" stroke="#090814" stroke-width="3.5"/></svg>`;
+      if (num === 2) return `<svg viewBox="0 0 360 220" role="img" aria-label="Panel 2"><rect width="360" height="220" fill="#102B48"/><circle cx="84" cy="112" r="28" fill="#9D4EDD" stroke="#090814" stroke-width="4"/><text x="84" y="121" text-anchor="middle" fill="#F7F7FF" font-size="28" font-weight="900">Q</text><circle cx="180" cy="96" r="30" fill="#00F5D4" stroke="#090814" stroke-width="4"/><text x="180" y="106" text-anchor="middle" fill="#090814" font-size="29" font-weight="900">K</text><circle cx="276" cy="112" r="28" fill="#FFD166" stroke="#090814" stroke-width="4"/><text x="276" y="121" text-anchor="middle" fill="#090814" font-size="28" font-weight="900">V</text><text x="180" y="34" text-anchor="middle" fill="#FFD166" font-size="16" font-weight="900">SQUAD ASSEMBLE!</text></svg>`;
+      if (num === 3) return `<svg viewBox="0 0 360 220" role="img" aria-label="Panel 3"><rect width="360" height="220" fill="#0B1F2E"/><path d="M88 64 Q185 110 264 134" fill="none" stroke="#00F5D4" stroke-width="5"/><rect x="30" y="38" width="108" height="44" rx="12" fill="#9D4EDD" stroke="#F7F7FF" stroke-width="3"/><text x="84" y="66" text-anchor="middle" fill="#F7F7FF" font-size="16" font-weight="900">"bank"</text><rect x="218" y="114" width="112" height="46" rx="12" fill="#00F5D4" stroke="#090814" stroke-width="3.5"/><text x="274" y="143" text-anchor="middle" fill="#090814" font-size="16" font-weight="900">"river"</text><rect x="206" y="34" width="122" height="34" rx="8" fill="#FFD166" stroke="#090814" stroke-width="3"/><text x="267" y="56" text-anchor="middle" fill="#090814" font-size="13" font-weight="900">MATCH: 92%</text></svg>`;
+      return `<svg viewBox="0 0 360 220" role="img" aria-label="Panel 4"><rect width="360" height="220" fill="#172047"/><line x1="68" y1="54" x2="180" y2="122" stroke="#00F5D4" stroke-width="3"/><line x1="292" y1="54" x2="180" y2="122" stroke="#00F5D4" stroke-width="3"/><line x1="58" y1="158" x2="180" y2="122" stroke="#00F5D4" stroke-width="3"/><line x1="302" y1="158" x2="180" y2="122" stroke="#00F5D4" stroke-width="3"/><rect x="140" y="88" width="80" height="68" rx="18" fill="#F7F7FF" stroke="#090814" stroke-width="4"/><rect x="152" y="102" width="56" height="32" rx="10" fill="#131126"/><circle cx="168" cy="118" r="5" fill="#00F5D4"/><circle cx="192" cy="118" r="5" fill="#00F5D4"/><rect x="128" y="176" width="104" height="28" rx="8" fill="#00F5D4" stroke="#090814" stroke-width="3"/><text x="180" y="195" text-anchor="middle" fill="#090814" font-size="13" font-weight="900">CLICK! 100%</text></svg>`;
+    }
+    function loadSampleComic() {
+      const rest = state.comicStrips.filter(s => s.id !== DEMO_COMIC_STRIP.id);
+      state.comicStrips = [{ ...DEMO_COMIC_STRIP, styleLabel: state.selectedComicStyle.label }, ...rest];
+      renderComicFeed();
+      showToast('Loaded sample 4-panel comic preview.');
+    }
+    function renderComicFeed() {
+      const feed = document.getElementById('comicFeed');
+      const setupNote = state.hasCloudflareConfig === false
+        ? `<div class="comic-note"><strong style="color:var(--amber);">Cloudflare setup needed:</strong> Add <code>CLOUDFLARE_ACCOUNT_ID</code> and <code>CLOUDFLARE_API_TOKEN</code> in your server environment variables (Render or AI Studio Secrets) to generate live AI artwork. You can preview the sample strip below right away.</div>`
+        : '';
+      if (!state.comicStrips.length) {
+        feed.innerHTML = setupNote + `
+          <div class="comic-welcome">
+            <h2 style="font-family:var(--font-display);font-size:22px;font-weight:700;">Turn any concept into a comic strip</h2>
+            <p style="margin-top:6px;max-width:540px;font-size:14px;line-height:1.5;color:var(--ink-muted);">Create a 4-panel educational story or a fast single panel using open image models on Cloudflare Workers AI (${escapeHtml(state.selectedComicModel.label)}).</p>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;">
+              <button type="button" class="spark-chip" onclick="document.getElementById('comicPromptInput').value='How TCP Handshake Works'">How TCP Handshake Works</button>
+              <button type="button" class="spark-chip" onclick="document.getElementById('comicPromptInput').value='Photosynthesis Battle'">Photosynthesis Battle</button>
+              <button type="button" class="spark-chip" onclick="document.getElementById('comicPromptInput').value='Newton\\'s Third Law'">Newton's Third Law</button>
+            </div>
+            <div style="margin-top:18px;">
+              <button type="button" class="mini-action-btn" style="color:var(--cyan);border-color:rgba(0,245,212,0.5);min-height:42px;" onclick="loadSampleComic()">Preview Sample Comic →</button>
+            </div>
+          </div>`;
+        return;
+      }
+      feed.innerHTML = setupNote + state.comicStrips.map(strip => `
+        <section class="comic-strip-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
+            <div>
+              <h3 style="font-family:var(--font-display);font-size:18px;font-weight:700;">${escapeHtml(strip.topicTitle)}</h3>
+              <div style="font-family:var(--font-mono);font-size:11.5px;color:var(--ink-muted);margin-top:2px;">${escapeHtml(strip.styleLabel)} · ${escapeHtml(strip.modelLabel)} · ${strip.panels.length} ${strip.panels.length === 1 ? 'panel' : 'panels'}</div>
             </div>
           </div>
-        `);
-        feed.scrollTop = feed.scrollHeight;
+          <div class="comic-grid ${strip.panels.length === 1 ? 'single' : ''}">
+            ${strip.panels.map(p => {
+              const safeUrl = safeImageUrl(p.imageDataUrl);
+              const artHtml = p.isLoading
+                ? `<div style="display:flex;flex-direction:column;align-items:center;gap:6px;color:var(--cyan);font-family:var(--font-mono);font-size:11px;"><span class="spinner"></span><span>Inking panel...</span></div>`
+                : safeUrl
+                  ? `<img src="${safeUrl}" alt="${escapeHtml(p.title)}" />`
+                  : strip.isSample
+                    ? getSamplePanelSvg(p.panelNumber)
+                    : `<div style="padding:14px;text-align:center;color:var(--coral);font-size:12.5px;">${escapeHtml(p.error || 'Artwork could not be generated.')}</div>`;
+              return `
+                <article class="comic-panel">
+                  <div class="comic-panel-art">
+                    <span class="comic-panel-num">${p.panelNumber}</span>
+                    ${artHtml}
+                  </div>
+                  <div class="comic-panel-caption">
+                    <div class="comic-panel-title">${escapeHtml(p.title)}</div>
+                    <div class="comic-panel-text">${escapeHtml(p.caption)}</div>
+                  </div>
+                </article>`;
+            }).join('')}
+          </div>
+        </section>
+      `).join('');
+    }
+    async function generateComic() {
+      const prompt = document.getElementById('comicPromptInput').value.trim();
+      if (!prompt) { showToast('Enter a topic or scene for your comic first.'); return; }
+      const sendBtn = document.getElementById('comicSendBtn');
+      sendBtn.disabled = true; sendBtn.textContent = 'Drawing...';
+      try {
+        let topicTitle = prompt;
+        let panels = [];
+        if (state.comicMode === 'STRIP_4') {
+          const script = await postJson('/api/comic-script', {
+            prompt, styleId: state.selectedComicStyle.id, language: state.language
+          });
+          topicTitle = script.topicTitle || prompt;
+          panels = (script.panels || []).map((p, idx) => ({ ...p, panelNumber: idx + 1, isLoading: true }));
+        } else {
+          panels = [{ panelNumber: 1, title: prompt.slice(0, 48), caption: prompt.slice(0, 140), visualPrompt: prompt, isLoading: true }];
+        }
+        const strip = {
+          id: `comic_${Date.now()}`,
+          topicTitle,
+          styleId: state.selectedComicStyle.id,
+          styleLabel: state.selectedComicStyle.label,
+          modelId: state.selectedComicModel.id,
+          modelLabel: state.selectedComicModel.label,
+          panels
+        };
+        state.comicStrips = [strip, ...state.comicStrips];
+        document.getElementById('comicPromptInput').value = '';
+        renderComicFeed();
+        for (let i = 0; i < strip.panels.length; i++) {
+          try {
+            const img = await postJson('/api/comic-panel', {
+              prompt: strip.panels[i].visualPrompt,
+              styleId: strip.styleId,
+              modelId: strip.modelId
+            });
+            const safeUrl = safeImageUrl(img.dataUrl);
+            if (!safeUrl) throw new Error('Invalid image payload returned by server.');
+            strip.panels[i].imageDataUrl = safeUrl;
+          } catch (err) {
+            strip.panels[i].error = err.message;
+          } finally {
+            strip.panels[i].isLoading = false;
+            renderComicFeed();
+          }
+        }
       } catch (e) {
-        feed.insertAdjacentHTML('beforeend', `<div class="error-banner">${escapeHtml(e.message)}</div>`);
+        showToast(e.message || 'Could not create comic.');
       } finally {
-        sendBtn.disabled = false; sendBtn.textContent = 'Create';
+        sendBtn.disabled = false; sendBtn.textContent = 'Generate';
       }
     }
 

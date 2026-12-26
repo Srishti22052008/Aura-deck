@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ComposerScreen } from './components/ComposerScreen';
-import { PhotoStudioOverlay } from './components/PhotoStudioOverlay';
+import { ComicStudioOverlay } from './components/ComicStudioOverlay';
 import { QuizOverlay } from './components/QuizOverlay';
 import { ReelScreen } from './components/ReelScreen';
 import { SavedDecksModal } from './components/SavedDecksModal';
@@ -13,7 +13,7 @@ import {
 import type {
   Deck,
   ExpressionKind,
-  ImageEngineOption,
+  ComicModelOption,
   InputMode,
   LanguageMode,
   QuizDifficultyOption,
@@ -27,7 +27,7 @@ import {
   computeQuizSummary,
   CURATED_WISDOM,
   DEMO_DECK,
-  IMAGE_ENGINE_OPTIONS,
+  COMIC_MODEL_OPTIONS,
   loadSavedDecksFromStorage,
   QUIZ_DIFFICULTIES,
   shouldAutoSpeakOnCardChange,
@@ -43,7 +43,7 @@ export default function App() {
   const [syllabusFocus, setSyllabusFocus] = useState('');
   const [quizDifficulty, setQuizDifficulty] = useState<QuizDifficultyOption>(QUIZ_DIFFICULTIES[1]);
   const [quizCount, setQuizCount] = useState<number>(5);
-  const [selectedEngine, setSelectedEngine] = useState<ImageEngineOption>(IMAGE_ENGINE_OPTIONS[0]);
+  const [selectedComicModel, setSelectedComicModel] = useState<ComicModelOption>(COMIC_MODEL_OPTIONS[0]);
 
   const [composerError, setComposerError] = useState('');
   const [isGeneratingDeck, setIsGeneratingDeck] = useState(false);
@@ -471,10 +471,11 @@ export default function App() {
         onRestartQuiz={() => lastQuizReq && startQuizGeneration(lastQuizReq)}
       />
 
-      <PhotoStudioOverlay
+      <ComicStudioOverlay
         isOpen={studioOpen}
-        selectedEngine={selectedEngine}
-        onSelectEngine={setSelectedEngine}
+        language={language}
+        selectedModel={selectedComicModel}
+        onSelectModel={setSelectedComicModel}
         onClose={() => setStudioOpen(false)}
         onToast={showToast}
       />
@@ -494,7 +495,9 @@ export default function App() {
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-6 left-1/2 z-[90] max-w-[90vw] -translate-x-1/2 rounded-full border border-[var(--cyan)] bg-[var(--surface-elevated)] px-4 py-2.5 text-center text-[13px] text-[var(--ink)] shadow-lg"
+          className={`fixed left-1/2 z-[90] max-w-[90vw] -translate-x-1/2 rounded-full border border-[var(--cyan)] bg-[var(--surface-elevated)] px-4 py-2.5 text-center text-[13px] text-[var(--ink)] shadow-lg ${
+            studioOpen ? 'top-[70px]' : 'bottom-6'
+          }`}
         >
           {toastMsg}
         </div>

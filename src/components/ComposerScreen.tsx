@@ -102,8 +102,8 @@ export function ComposerScreen({
           <button
             type="button"
             className="icon-circle-btn cyan-ring"
-            title="Nano Banana Photo Studio"
-            aria-label="Open Nano Banana Photo Studio"
+            title="AI Comic Studio"
+            aria-label="Open AI Comic Studio"
             onClick={onOpenStudio}
           >
             ✦
@@ -386,7 +386,7 @@ export function ComposerScreen({
 
           <button type="button" className="btn-studio" onClick={onOpenStudio}>
             <span aria-hidden="true">✦</span>
-            <span>Open Nano Banana Studio</span>
+            <span>Open AI Comic Studio</span>
           </button>
 
           <p className="font-mono-aura mt-1 text-center text-[11px] text-[var(--ink-subtle)]">

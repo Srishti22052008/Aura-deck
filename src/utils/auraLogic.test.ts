@@ -2,14 +2,20 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   buildCardSpeechText,
+  buildComicImagePrompt,
   buildQuizSpeechText,
+  COMIC_STYLE_OPTIONS,
   computeQuizSummary,
   DEMO_DECK,
   extractJsonString,
   getLanguageSubtitle,
   getVoiceProfileForLanguage,
+  isSafeDataImageUrl,
+  isValidCloudflareAccountId,
+  normalizeComicPanels,
   normalizeDeckCards,
   normalizeQuizQuestions,
+  parseCloudflareImagePayload,
   shouldAutoSpeakOnCardChange,
 } from './auraLogic';
 
@@ -88,4 +94,55 @@ test('shouldAutoSpeakOnCardChange triggers automatic speech only on valid card t
   assert.equal(shouldAutoSpeakOnCardChange(1, 1, 6), false);
   assert.equal(shouldAutoSpeakOnCardChange(0, -1, 6), false);
   assert.equal(shouldAutoSpeakOnCardChange(5, 6, 6), false);
+});
+
+test('buildComicImagePrompt appends selected style hint cleanly', () => {
+  const prompt = buildComicImagePrompt('A robot explaining TCP handshake', COMIC_STYLE_OPTIONS[1]);
+  assert.match(prompt, /^A robot explaining TCP handshake\./);
+  assert.match(prompt, /Japanese manga illustration/);
+  assert.equal(buildComicImagePrompt('   ', COMIC_STYLE_OPTIONS[0]), '');
+});
+
+test('normalizeComicPanels clamps panel count to 4 and fills missing captions safely', () => {
+  const panels = normalizeComicPanels(
+    [
+      { title: 'Beat 1', caption: 'Hello!', visualPrompt: 'Robot waves' },
+      { title: 'Beat 2', visualPrompt: 'Packet flies' },
+      { title: 'Beat 3', visualPrompt: 'ACK arrives' },
+      { title: 'Beat 4', visualPrompt: 'Handshake complete' },
+      { title: 'Extra Beat 5', visualPrompt: 'Should be dropped' },
+    ],
+    'TCP'
+  );
+  assert.equal(panels.length, 4);
+  assert.equal(panels[0].panelNumber, 1);
+  assert.equal(panels[1].caption, 'Beat 2');
+  assert.equal(panels[3].panelNumber, 4);
+});
+
+test('isValidCloudflareAccountId and isSafeDataImageUrl guard external boundaries', () => {
+  assert.equal(isValidCloudflareAccountId('0123456789abcdef0123456789abcdef'), true);
+  assert.equal(isValidCloudflareAccountId('../etc/passwd'), false);
+  assert.equal(isValidCloudflareAccountId('short'), false);
+  assert.equal(isSafeDataImageUrl('data:image/png;base64,iVBORw0KGgo='), true);
+  assert.equal(isSafeDataImageUrl('javascript:alert(1)'), false);
+});
+
+test('parseCloudflareImagePayload handles both FLUX JSON base64 and SDXL raw bytes', () => {
+  const fluxJson = new TextEncoder().encode(
+    JSON.stringify({ success: true, result: { image: '/9j/4AAQ' } })
+  );
+  const fluxRes = parseCloudflareImagePayload('application/json', fluxJson);
+  assert.equal(fluxRes.mimeType, 'image/jpeg');
+  assert.equal(fluxRes.dataUrl, 'data:image/jpeg;base64,/9j/4AAQ');
+
+  const sdxlBytes = new Uint8Array([137, 80, 78, 71]);
+  const sdxlRes = parseCloudflareImagePayload('image/png', sdxlBytes);
+  assert.equal(sdxlRes.mimeType, 'image/png');
+  assert.match(sdxlRes.dataUrl, /^data:image\/png;base64,/);
+
+  const errJson = new TextEncoder().encode(
+    JSON.stringify({ success: false, errors: [{ message: 'Invalid token' }] })
+  );
+  assert.throws(() => parseCloudflareImagePayload('application/json', errJson), /Invalid token/);
 });

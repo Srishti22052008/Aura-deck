@@ -82,18 +82,45 @@ export interface QuizSummary {
   wrongIndices: number[];
 }
 
-export interface ImageEngineOption {
-  id: 'NANO_BANANA_LITE' | 'NANO_BANANA_3';
+export type ComicMode = 'STRIP_4' | 'SINGLE';
+
+export type ComicModelId = 'CF_FLUX_SCHNELL' | 'CF_SDXL';
+
+export type ComicStyleId = 'CLASSIC' | 'MANGA' | 'CYBERPUNK' | 'CHIBI';
+
+export interface ComicModelOption {
+  id: ComicModelId;
   label: string;
   shortLabel: string;
-  model: string;
+  model: '@cf/black-forest-labs/flux-1-schnell' | '@cf/stabilityai/stable-diffusion-xl-base-1.0';
 }
 
-export interface StudioPhoto {
+export interface ComicStyleOption {
+  id: ComicStyleId;
+  label: string;
+  promptHint: string;
+}
+
+export interface ComicPanel {
+  panelNumber: number;
+  title: string;
+  caption: string;
+  visualPrompt: string;
+  imageDataUrl?: string;
+  isLoading?: boolean;
+  error?: string;
+  sampleArtId?: 'attn_1' | 'attn_2' | 'attn_3' | 'attn_4';
+}
+
+export interface ComicStrip {
   id: string;
-  prompt: string;
-  dataUrl: string;
-  mimeType: string;
-  base64: string;
-  engineLabel: string;
+  topicTitle: string;
+  styleId: ComicStyleId;
+  styleLabel: string;
+  modelId: ComicModelId;
+  modelLabel: string;
+  mode: ComicMode;
+  language: LanguageMode;
+  panels: ComicPanel[];
+  isSample?: boolean;
 }

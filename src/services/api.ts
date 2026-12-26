@@ -68,14 +68,42 @@ export function refreshFlashCard(params: {
   return postJson('/api/refresh-card', params);
 }
 
-export function generateStudioImage(params: {
+export async function fetchHealth(): Promise<{
+  ok: boolean;
+  hasApiKey: boolean;
+  hasCloudflareConfig: boolean;
+}> {
+  const res = await fetch('/api/health');
+  const data = await res.json().catch(() => ({}));
+  return {
+    ok: Boolean(data?.ok),
+    hasApiKey: Boolean(data?.hasApiKey),
+    hasCloudflareConfig: Boolean(data?.hasCloudflareConfig),
+  };
+}
+
+export function generateComicScript(params: {
   prompt: string;
-  aspectRatio: string;
-  refBase64: string | null;
-  refMime: string | null;
-  model: string;
-}): Promise<{ dataUrl: string; mimeType: string; base64: string }> {
-  return postJson('/api/studio-image', params);
+  styleId: string;
+  language: LanguageMode;
+}): Promise<{
+  topicTitle: string;
+  panels: Array<{ panelNumber: number; title: string; caption: string; visualPrompt: string }>;
+}> {
+  return postJson('/api/comic-script', params);
+}
+
+export function generateComicPanel(params: {
+  prompt: string;
+  styleId: string;
+  modelId: string;
+}): Promise<{
+  dataUrl: string;
+  mimeType: string;
+  base64: string;
+  modelLabel: string;
+}> {
+  return postJson('/api/comic-panel', params);
 }
 
 export function synthesizeSpeechAudio(
