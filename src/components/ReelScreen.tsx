@@ -239,25 +239,117 @@ export function ReelScreen({
 
   return (
     <section className="screen" aria-label="Flashcard Reel">
-      <div className="reel-frame">
-        <div className="reel-top-overlay">
-          <button type="button" className="create-new-pill" onClick={onExit}>
-            ＋ Create New
-          </button>
-          <div className="topic-pill">{deck.topicTitle || 'Aura Deck'}</div>
-          <button
-            type="button"
-            className="icon-circle-btn"
-            title="Saved Decks"
-            aria-label={`Open Saved Decks (${savedCount})`}
-            onClick={onOpenSaved}
-          >
-            🔖
-            {savedCount > 0 && (
-              <span className="badge-dot">{Math.min(savedCount, 99)}</span>
-            )}
-          </button>
-        </div>
+      <div className="reel-desktop-layout">
+        {/* Desktop Deck Outline & Controls Sidebar */}
+        <aside className="reel-sidebar" aria-label="Deck outline and controls">
+          <div className="flex items-center justify-between gap-2 pb-4 border-b border-[rgba(51,45,92,0.65)]">
+            <button
+              type="button"
+              className="create-new-pill h-10 text-[12.5px]"
+              onClick={onExit}
+            >
+              ← Studio
+            </button>
+            <button
+              type="button"
+              className="mini-action-btn min-h-[38px]"
+              aria-label={`Open Saved Decks (${savedCount})`}
+              onClick={onOpenSaved}
+            >
+              Saved{savedCount > 0 ? ` (${Math.min(savedCount, 99)})` : ''}
+            </button>
+          </div>
+
+          <div className="pt-4 pb-3">
+            <h1 className="font-display text-[20px] font-bold leading-snug text-[var(--ink)]">
+              {deck.topicTitle || 'Aura Deck'}
+            </h1>
+            <p className="font-mono-aura mt-1.5 text-[11.5px] text-[var(--ink-muted)] tabular-nums">
+              {deck.cards.length} cards · {deck.readTimeMinutes || 3} min ·{' '}
+              {deck.languageMode === 'HINGLISH' ? 'Hinglish' : 'English'}
+            </p>
+          </div>
+
+          <nav className="flex-1 overflow-y-auto pr-1 flex flex-col gap-1.5" aria-label="Reel cards index">
+            {deck.cards.map((c, i) => {
+              const isActive = i === currentCardIdx;
+              return (
+                <button
+                  key={`${i}-nav`}
+                  type="button"
+                  onClick={() => scrollToCard(i)}
+                  className={`flex items-start gap-2.5 rounded-xl border px-3 py-2.5 text-left transition-colors ${
+                    isActive
+                      ? 'border-[var(--cyan)] bg-[rgba(0,245,212,0.1)] text-[var(--ink)]'
+                      : 'border-transparent bg-[rgba(255,255,255,0.02)] text-[var(--ink-muted)] hover:border-[var(--outline)] hover:text-[var(--ink)]'
+                  }`}
+                >
+                  <span className="font-mono-aura mt-0.5 text-[11px] font-semibold text-[var(--cyan)] tabular-nums">
+                    {String(i + 1).padStart(2, '0')}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[13px] font-semibold leading-tight">
+                      {c.title || c.analogyTitle || c.badgeLabel || `Card ${i + 1}`}
+                    </span>
+                    <span className="font-mono-aura mt-0.5 block text-[10.5px] text-[var(--ink-subtle)]">
+                      {c.type || 'EXPLAIN'}
+                    </span>
+                  </span>
+                </button>
+              );
+            })}
+          </nav>
+
+          <div className="pt-4 mt-3 border-t border-[rgba(51,45,92,0.65)] flex flex-col gap-2">
+            <button
+              type="button"
+              className="btn-flashcards h-[44px] text-[13.5px]"
+              onClick={onOpenFlashcards}
+            >
+              <span aria-hidden="true">🗂</span>
+              <span>Flip Flashcards</span>
+            </button>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                className="btn-quiz h-[42px] text-[13px]"
+                onClick={onOpenQuiz}
+              >
+                <span aria-hidden="true">🎯</span>
+                <span>Quiz</span>
+              </button>
+              <button
+                type="button"
+                className={`mini-action-btn h-[42px] rounded-[16px] ${
+                  isSaved ? 'border-[var(--amber)] text-[var(--amber)]' : ''
+                }`}
+                onClick={onToggleSave}
+              >
+                {isSaved ? 'Saved' : 'Save Deck'}
+              </button>
+            </div>
+          </div>
+        </aside>
+
+        <div className="reel-frame">
+          <div className="reel-top-overlay">
+            <button type="button" className="create-new-pill" onClick={onExit}>
+              ＋ Create New
+            </button>
+            <div className="topic-pill">{deck.topicTitle || 'Aura Deck'}</div>
+            <button
+              type="button"
+              className="icon-circle-btn"
+              title="Saved Decks"
+              aria-label={`Open Saved Decks (${savedCount})`}
+              onClick={onOpenSaved}
+            >
+              🔖
+              {savedCount > 0 && (
+                <span className="badge-dot">{Math.min(savedCount, 99)}</span>
+              )}
+            </button>
+          </div>
 
         <div
           ref={pagerRef}
@@ -362,6 +454,7 @@ export function ReelScreen({
             </button>
             <span className="font-mono-aura text-[10px] text-[var(--ink-muted)]">Quiz</span>
           </div>
+        </div>
         </div>
       </div>
     </section>

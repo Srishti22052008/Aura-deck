@@ -183,57 +183,78 @@ export function QuizOverlay({
                 ANSWER REVIEW
               </div>
 
-              {session.questions.map((q, i) => {
-                const picked = answers[i];
-                const ok = picked === q.correctIndex;
-                const yourAns = picked !== undefined ? q.options[picked] : 'Skipped';
-                return (
-                  <div
-                    key={i}
-                    className={`flex flex-col gap-1.5 rounded-2xl border bg-[rgba(19,17,38,0.78)] px-3.5 py-3 ${
-                      ok ? 'border-[rgba(46,196,182,0.55)]' : 'border-[rgba(255,94,126,0.55)]'
-                    }`}
-                  >
-                    <div className="font-mono-aura flex items-center justify-between gap-2 text-[11px]">
-                      <span className={`font-bold ${ok ? 'text-[var(--emerald)]' : 'text-[var(--coral)]'}`}>
-                        Q{i + 1} · {ok ? 'CORRECT' : picked === undefined ? 'SKIPPED' : 'MISSED'}
-                      </span>
-                      {q.conceptTag && <span className="text-[var(--ink-muted)]">{q.conceptTag}</span>}
-                    </div>
-                    <div className="text-[14px] font-semibold leading-snug">{q.question}</div>
-                    <div className="text-[12.5px] text-[var(--emerald)]">
-                      Answer: {q.options[q.correctIndex]}
-                    </div>
-                    {!ok && (
-                      <div className="text-[12px] text-[var(--coral)]">Your choice: {yourAns}</div>
-                    )}
-                    {q.explanation && (
-                      <div className="text-[12.5px] leading-[1.45] text-[var(--ink-muted)]">
-                        {q.explanation}
+              <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+                {session.questions.map((q, i) => {
+                  const picked = answers[i];
+                  const ok = picked === q.correctIndex;
+                  const yourAns = picked !== undefined ? q.options[picked] : 'Skipped';
+                  return (
+                    <div
+                      key={i}
+                      className={`flex flex-col gap-1.5 rounded-2xl border bg-[rgba(19,17,38,0.78)] px-4 py-3.5 ${
+                        ok ? 'border-[rgba(46,196,182,0.55)]' : 'border-[rgba(255,94,126,0.55)]'
+                      }`}
+                    >
+                      <div className="font-mono-aura flex items-center justify-between gap-2 text-[11px]">
+                        <span className={`font-bold ${ok ? 'text-[var(--emerald)]' : 'text-[var(--coral)]'}`}>
+                          Q{i + 1} · {ok ? 'CORRECT' : picked === undefined ? 'SKIPPED' : 'MISSED'}
+                        </span>
+                        {q.conceptTag && <span className="text-[var(--ink-muted)]">{q.conceptTag}</span>}
                       </div>
-                    )}
-                  </div>
-                );
-              })}
+                      <div className="text-[14px] font-semibold leading-snug">{q.question}</div>
+                      <div className="text-[12.5px] text-[var(--emerald)]">
+                        Answer: {q.options[q.correctIndex]}
+                      </div>
+                      {!ok && (
+                        <div className="text-[12px] text-[var(--coral)]">Your choice: {yourAns}</div>
+                      )}
+                      {q.explanation && (
+                        <div className="text-[12.5px] leading-[1.45] text-[var(--ink-muted)]">
+                          {q.explanation}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
             </>
           ) : (
             currentQ &&
             session && (
-              <>
-                <div className="rounded-[20px] border border-[var(--outline)] bg-[rgba(19,17,38,0.88)] p-4">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-mono-aura text-[11px] font-bold text-[var(--cyan)]">
-                      QUESTION {safeIdx + 1} OF {session.questions.length}
-                    </span>
-                    {currentQ.conceptTag && (
-                      <span className="quiz-pill-badge border-[rgba(199,125,255,0.45)] text-[var(--purple-bright)]">
-                        {currentQ.conceptTag}
+              <div className="grid flex-1 grid-cols-1 content-center gap-4 lg:grid-cols-[1.08fr_1fr] lg:items-start lg:gap-7 lg:py-4">
+                <div className="flex flex-col gap-3">
+                  <div className="rounded-[20px] border border-[var(--outline)] bg-[rgba(19,17,38,0.88)] p-5 lg:p-6">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-mono-aura text-[11px] font-bold text-[var(--cyan)] tabular-nums">
+                        QUESTION {safeIdx + 1} OF {session.questions.length}
                       </span>
-                    )}
+                      {currentQ.conceptTag && (
+                        <span className="quiz-pill-badge border-[rgba(199,125,255,0.45)] text-[var(--purple-bright)]">
+                          {currentQ.conceptTag}
+                        </span>
+                      )}
+                    </div>
+                    <div className="font-display mt-3 text-[19px] leading-[1.38] lg:text-[24px]">
+                      {currentQ.question}
+                    </div>
                   </div>
-                  <div className="font-display mt-2 text-[19px] leading-[1.38]">
-                    {currentQ.question}
-                  </div>
+
+                  {hasAnswered && (
+                    <div
+                      className={`rounded-2xl border bg-[rgba(19,17,38,0.92)] p-4 text-[13.5px] leading-relaxed text-[var(--ink-muted)] ${
+                        isCorrect ? 'border-[rgba(0,245,212,0.4)]' : 'border-[rgba(255,94,126,0.5)]'
+                      }`}
+                    >
+                      <div
+                        className={`font-mono-aura mb-1 text-[11px] font-bold ${
+                          isCorrect ? 'text-[var(--emerald)]' : 'text-[var(--coral)]'
+                        }`}
+                      >
+                        {isCorrect ? 'SPOT ON! ✓' : 'NOT QUITE — REVIEW'}
+                      </div>
+                      <div>{currentQ.explanation || 'Review this concept to lock it in.'}</div>
+                    </div>
+                  )}
                 </div>
 
                 <div className="flex flex-col gap-2.5">
@@ -263,24 +284,7 @@ export function QuizOverlay({
                     );
                   })}
                 </div>
-
-                {hasAnswered && (
-                  <div
-                    className={`rounded-2xl border bg-[rgba(19,17,38,0.92)] p-3.5 text-[13.5px] leading-relaxed text-[var(--ink-muted)] ${
-                      isCorrect ? 'border-[rgba(0,245,212,0.4)]' : 'border-[rgba(255,94,126,0.5)]'
-                    }`}
-                  >
-                    <div
-                      className={`font-mono-aura mb-1 text-[11px] font-bold ${
-                        isCorrect ? 'text-[var(--emerald)]' : 'text-[var(--coral)]'
-                      }`}
-                    >
-                      {isCorrect ? 'SPOT ON! ✓' : 'NOT QUITE — REVIEW'}
-                    </div>
-                    <div>{currentQ.explanation || 'Review this concept to lock it in.'}</div>
-                  </div>
-                )}
-              </>
+              </div>
             )
           )}
         </div>
