@@ -124,3 +124,30 @@ export interface ComicStrip {
   panels: ComicPanel[];
   isSample?: boolean;
 }
+
+export interface StudyFlashcard {
+  id: string;
+  front: string;
+  back: string;
+  hint?: string;
+  tag?: string;
+}
+
+export interface FlashcardSession {
+  topicTitle: string;
+  sourceSummary?: string;
+  language: LanguageMode;
+  cards: StudyFlashcard[];
+  isSample?: boolean;
+}
+
+export interface FlashcardRequest {
+  mode: 'TEXT' | 'SYLLABUS' | 'DECK';
+  topic: string;
+  syllabus: SyllabusAttachment | null;
+  focus: string;
+  deck: Deck | null;
+  count: number;
+}
+
+export type FlashcardMark = 'GOT_IT' | 'LEARNING';

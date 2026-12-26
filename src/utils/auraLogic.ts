@@ -6,10 +6,13 @@ import type {
   Deck,
   ExpressionKind,
   FlashCard,
+  FlashcardMark,
+  FlashcardSession,
   LanguageMode,
   QuizDifficultyOption,
   QuizQuestion,
   QuizSummary,
+  StudyFlashcard,
 } from '../types/aura';
 
 export const STORAGE_KEY_DECKS = 'aura_deck_saved_v1';
@@ -75,6 +78,8 @@ export const QUIZ_DIFFICULTIES: QuizDifficultyOption[] = [
 
 export const QUIZ_COUNTS = [5, 10, 15] as const;
 
+export const FLASHCARD_COUNTS = [6, 8, 12] as const;
+
 export const QUICK_SPARKS = [
   'Transformer Self-Attention',
   'CRISPR-Cas9 Gene Editing',
@@ -121,6 +126,57 @@ export const DEMO_COMIC_STRIP: ComicStrip = {
       caption: 'All tokens linked in parallel — now the whole sentence clicks at once!',
       visualPrompt: 'A smiling superhero robot holding a glowing neural web connecting every word harmoniously',
       sampleArtId: 'attn_4',
+    },
+  ],
+};
+
+export const DEMO_FLASHCARD_SESSION: FlashcardSession = {
+  topicTitle: 'Transformer Self-Attention',
+  sourceSummary: 'Core intuition behind Query, Key, Value, and scaled dot-product attention.',
+  language: 'ENGLISH',
+  isSample: true,
+  cards: [
+    {
+      id: 'fc_sample_1',
+      front: 'What problem does Self-Attention solve compared to RNNs?',
+      back: 'It processes all tokens in parallel and directly connects distant words, eliminating long-range memory bottlenecks.',
+      hint: 'Think about reading speed and distance.',
+      tag: 'Core Idea',
+    },
+    {
+      id: 'fc_sample_2',
+      front: 'What is the role of the Query (Q) vector?',
+      back: 'Query represents what the current token is searching for in the rest of the sentence.',
+      hint: 'It asks the question.',
+      tag: 'QKV Vectors',
+    },
+    {
+      id: 'fc_sample_3',
+      front: 'How do Key (K) and Value (V) differ?',
+      back: 'Key is the label each token advertises for matching, while Value holds the actual meaning passed forward after matching.',
+      hint: 'Label vs payload.',
+      tag: 'QKV Vectors',
+    },
+    {
+      id: 'fc_sample_4',
+      front: 'Why divide QK^T by sqrt(d_k) before softmax?',
+      back: 'Scaling prevents large dot products from pushing softmax into flat regions with vanishingly small gradients.',
+      hint: 'Gradient stability.',
+      tag: 'Math',
+    },
+    {
+      id: 'fc_sample_5',
+      front: 'What does softmax output in the attention formula?',
+      back: 'A probability distribution of weights summing to 1 that decides how much each token’s Value contributes.',
+      hint: 'Weights between 0 and 1.',
+      tag: 'Formula',
+    },
+    {
+      id: 'fc_sample_6',
+      front: 'Why use Multi-Head Attention instead of a single head?',
+      back: 'Multiple heads learn different relationships simultaneously—like grammar, coreference, and semantic meaning.',
+      hint: 'Multiple spotlights at once.',
+      tag: 'Architecture',
     },
   ],
 };
@@ -563,5 +619,123 @@ export function parseCloudflareImagePayload(
     mimeType,
     base64,
   };
+}
+
+export function normalizeStudyFlashcards(rawCards: unknown): StudyFlashcard[] {
+  if (!Array.isArray(rawCards)) return [];
+  return rawCards
+    .filter((c): c is Record<string, unknown> => Boolean(c && typeof c === 'object'))
+    .slice(0, 20)
+    .map((c, idx) => {
+      const front = String(c.front ?? c.question ?? c.term ?? '').trim().slice(0, 240);
+      const back = String(c.back ?? c.answer ?? c.definition ?? '').trim().slice(0, 520);
+      const hint = c.hint ? String(c.hint).trim().slice(0, 140) : undefined;
+      const tag = c.tag ? String(c.tag).trim().slice(0, 32) : undefined;
+      return {
+        id: String(c.id || `fc_${idx + 1}`).trim().slice(0, 48),
+        front,
+        back,
+        hint: hint || undefined,
+        tag: tag || undefined,
+      };
+    })
+    .filter((c) => c.front.length > 0 && c.back.length > 0);
+}
+
+export function deriveFlashcardsFromDeck(deck: Deck): StudyFlashcard[] {
+  const result: StudyFlashcard[] = [];
+  (deck.cards || []).forEach((card, idx) => {
+    if (card.type === 'OVERVIEW' && card.bullets?.length) {
+      card.bullets.forEach((b, bi) => {
+        if (b.title && b.detail) {
+          result.push({
+            id: `fc_deck_${idx}_${bi}`,
+            front: `What is ${b.title}?`,
+            back: b.detail,
+            tag: deck.topicTitle.slice(0, 24),
+          });
+        }
+      });
+      return;
+    }
+    if (card.type === 'TAKEAWAYS' && card.takeaways?.length) {
+      result.push({
+        id: `fc_deck_${idx}`,
+        front: `Key takeaways for ${deck.topicTitle}`,
+        back: card.takeaways.join(' · '),
+        tag: 'Takeaways',
+      });
+      return;
+    }
+    if (card.type === 'QUIZ' && card.questions?.[0]) {
+      const q = card.questions[0];
+      const answer = q.options[q.correctIndex] || '';
+      result.push({
+        id: `fc_deck_${idx}`,
+        front: q.question,
+        back: `${answer}${q.explanation ? ` — ${q.explanation}` : ''}`,
+        tag: 'Quick Check',
+      });
+      return;
+    }
+    if (card.type === 'ANALOGY' && card.dailyExpression) {
+      result.push({
+        id: `fc_deck_${idx}`,
+        front: `Explain "${card.hardConcept || card.title || deck.topicTitle}" using a simple analogy.`,
+        back: `${card.dailyExpression} ${card.body || ''}`.trim(),
+        hint: card.analogyTitle,
+        tag: 'Analogy',
+      });
+      return;
+    }
+    if (card.title && card.body) {
+      result.push({
+        id: `fc_deck_${idx}`,
+        front: card.type === 'TITLE' ? `Summarize: ${card.title}` : card.title,
+        back: card.body,
+        hint: card.keyTerms?.slice(0, 2).join(', '),
+        tag: card.badgeLabel?.slice(0, 24) || 'Concept',
+      });
+    }
+  });
+  return result.slice(0, 15);
+}
+
+export function computeFlashcardProgress(
+  cards: StudyFlashcard[],
+  marks: Record<string, FlashcardMark>
+): { total: number; mastered: number; learning: number; remaining: number; percent: number } {
+  let mastered = 0;
+  let learning = 0;
+  cards.forEach((c) => {
+    if (marks[c.id] === 'GOT_IT') mastered += 1;
+    else if (marks[c.id] === 'LEARNING') learning += 1;
+  });
+  const total = cards.length;
+  return {
+    total,
+    mastered,
+    learning,
+    remaining: Math.max(0, total - mastered - learning),
+    percent: total > 0 ? Math.round((mastered * 100) / total) : 0,
+  };
+}
+
+export function shuffleFlashcards<T>(items: T[], rand: () => number = Math.random): T[] {
+  const copy = [...items];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(rand() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+export function buildStudyFlashcardSpeech(
+  card: StudyFlashcard | undefined,
+  side: 'FRONT' | 'BACK'
+): string {
+  if (!card) return '';
+  if (side === 'BACK') return `Answer: ${card.back}`;
+  return card.front;
 }
 

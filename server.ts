@@ -13,6 +13,7 @@ import {
   normalizeComicPanels,
   normalizeDeckCards,
   normalizeQuizQuestions,
+  normalizeStudyFlashcards,
   parseCloudflareImagePayload,
 } from './src/utils/auraLogic.ts';
 
@@ -334,6 +335,71 @@ ${sourceBlock}`;
       });
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Could not create quiz.';
+      res.status(500).json({ error: message });
+    }
+  });
+
+  app.post('/api/flashcards', async (req, res) => {
+    try {
+      const { mode, topic, syllabus, focus, deck, count, language } = req.body ?? {};
+      const safeCount = Math.max(4, Math.min(15, Math.trunc(Number(count) || 8)));
+      const langDirective =
+        language === 'HINGLISH'
+          ? 'Language: HINGLISH. Write topicTitle, sourceSummary, front, back, hint, and tag in natural conversational Hinglish (Romanized Hindi mixed cleanly with English technical terms, NO Devanagari script).'
+          : 'Language: ENGLISH. Write topicTitle, sourceSummary, front, back, hint, and tag in crisp, high-retention English.';
+
+      let sourceBlock = `Topic / Study Notes:\n${String(topic || '').trim().slice(0, 20000)}`;
+      let attachment: { mimeType?: string; base64Data?: string } | null = null;
+
+      if (mode === 'SYLLABUS' && syllabus) {
+        if (syllabus.textContent) {
+          sourceBlock = `Syllabus Content (${String(syllabus.name || 'Syllabus').slice(0, 80)}):\n${String(syllabus.textContent).slice(0, 120000)}\nFocus: ${String(focus || '').slice(0, 500)}`;
+        } else if (syllabus.base64Data) {
+          attachment = syllabus;
+          sourceBlock = `Attached syllabus file (${String(syllabus.name || 'Syllabus').slice(0, 80)}). Focus: ${String(focus || 'All key exam concepts').slice(0, 500)}`;
+        }
+      } else if (mode === 'DECK' && deck) {
+        const digest = (deck.cards || [])
+          .map((c: { type?: string; title?: string; body?: string }, i: number) => `${i + 1}. [${c.type}] ${c.title || ''} — ${c.body || ''}`)
+          .join('\n');
+        sourceBlock = `Flashcard Deck "${String(deck.topicTitle || 'Study Deck').slice(0, 100)}":\n${digest}`;
+      } else if (!String(topic || '').trim()) {
+        res.status(400).json({ error: 'Enter a topic or attach syllabus content first.' });
+        return;
+      }
+
+      const prompt = `You are Aura Deck's Flashcard Specialist. Create a dedicated active-recall flip flashcard deck with EXACTLY ${safeCount} crisp, distinct cards from the source below.
+${langDirective}
+Return strict JSON:
+{
+  "topicTitle": "Short clear deck title",
+  "sourceSummary": "1 concise summary sentence",
+  "cards": [
+    {
+      "front": "Clear term, concept, or active-recall question (max 18 words)",
+      "back": "Concise accurate answer/definition and why it matters (1-3 short sentences)",
+      "hint": "Optional 3-8 word memory nudge without giving away the answer",
+      "tag": "1-2 word subtopic"
+    }
+  ]
+}
+
+${sourceBlock}`;
+
+      const parsed = await runJsonInteraction(buildMultimodalInput(prompt, attachment));
+      const cards = normalizeStudyFlashcards(parsed?.cards);
+      if (!cards.length) {
+        res.status(502).json({ error: 'AI did not return valid flashcards. Please try again.' });
+        return;
+      }
+
+      res.json({
+        topicTitle: String(parsed?.topicTitle || topic || 'Study Flashcards').trim().slice(0, 90),
+        sourceSummary: String(parsed?.sourceSummary || '').trim().slice(0, 220),
+        cards,
+      });
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Could not create flashcards.';
       res.status(500).json({ error: message });
     }
   });

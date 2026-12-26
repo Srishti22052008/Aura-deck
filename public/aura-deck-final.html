@@ -811,6 +811,19 @@
     .comic-note { border-radius: 16px; border: 1px solid rgba(255,209,102,0.45); background: rgba(255,209,102,0.1); padding: 12px 14px; font-size: 13px; line-height: 1.45; color: var(--ink); }
     .studio-composer { padding: 12px 16px 18px; border-top: 1px solid var(--outline); background: rgba(19, 17, 38, 0.96); }
 
+    /* Dedicated Flip Flashcards */
+    .btn-flashcards { width: 100%; height: 50px; border-radius: 18px; background: rgba(28, 24, 54, 0.9); border: 1.5px solid rgba(199, 125, 255, 0.55); color: var(--ink); font-size: 14.5px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 8px; }
+    .flip-scene { perspective: 1200px; display: flex; align-items: stretch; min-height: 290px; flex: 1; }
+    .flip-card { position: relative; width: 100%; min-height: 290px; transform-style: preserve-3d; transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1); border: 0; padding: 0; background: transparent; text-align: left; }
+    .flip-card.flipped { transform: rotateY(180deg); }
+    .flip-face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; border-radius: 24px; padding: 20px 22px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; border: 1.5px solid var(--outline); overflow-y: auto; }
+    .flip-front { background: linear-gradient(155deg, rgba(32, 26, 62, 0.96), rgba(16, 15, 34, 0.96)); border-color: rgba(0, 245, 212, 0.45); }
+    .flip-back { background: linear-gradient(155deg, rgba(22, 34, 48, 0.98), rgba(29, 20, 52, 0.98)); border-color: rgba(255, 209, 102, 0.52); transform: rotateY(180deg); }
+    .flash-action-btn { min-height: 46px; border-radius: 14px; font-size: 14px; font-weight: 700; border: 1.5px solid var(--outline); background: rgba(9, 8, 20, 0.72); color: var(--ink); }
+    .flash-action-btn.learning { border-color: rgba(255, 209, 102, 0.55); background: rgba(255, 209, 102, 0.12); color: var(--amber); }
+    .flash-action-btn.mastered { border-color: rgba(0, 245, 212, 0.6); background: rgba(0, 245, 212, 0.14); color: var(--cyan); }
+    @media (prefers-reduced-motion: reduce) { .flip-card { transition: none; } }
+
     /* Modals */
     .modal-backdrop {
       position: fixed; inset: 0; z-index: 60;
@@ -975,6 +988,17 @@
           <button id="generateReelBtn" type="button" class="btn-primary-grad" onclick="generateReel()">
             <span aria-hidden="true">✦</span><span id="generateReelLabel">Generate Reel</span>
           </button>
+          <button id="openFlashcardsBtn" type="button" class="btn-flashcards" onclick="openFlashcardsFromComposer()">
+            <span aria-hidden="true">🗂</span><span id="flashcardsBtnLabel">Flashcards · 8 flip cards</span>
+          </button>
+          <div class="quiz-config-card">
+            <div class="quiz-config-header">
+              <span class="left" style="color:var(--purple-bright);">FLASHCARD DECK</span>
+              <button type="button" class="mini-action-btn" style="color:var(--cyan);padding:3px 9px;font-size:11px;" onclick="openSampleFlashcards()">Sample cards →</button>
+            </div>
+            <div id="flashcardCountChips" class="quiz-chip-row" role="group" aria-label="Flashcard count"></div>
+          </div>
+
           <button id="openQuizModeBtn" type="button" class="btn-quiz" onclick="openQuizFromComposer()">
             <span aria-hidden="true">🎯</span><span id="quizBtnLabel">Quiz Mode · 5 Qs (Standard)</span>
           </button>
@@ -992,7 +1016,7 @@
             <span aria-hidden="true">✦</span><span>Open AI Comic Studio</span>
           </button>
           <p style="text-align:center;font-family:var(--font-mono);font-size:11px;color:var(--ink-subtle);margin-top:4px;">
-            Interactive Quiz Mode · Works with any topic, syllabus, or flashcard deck
+            Reels, Flip Flashcards &amp; Quiz Mode · Works with any topic or syllabus
           </p>
         </div>
       </main>
@@ -1024,6 +1048,10 @@
           <div class="rail-btn-wrap">
             <button id="railSaveBtn" type="button" class="rail-btn" aria-label="Save deck" onclick="toggleSaveActiveDeck()">🔖</button>
             <span id="railSaveLabel" class="rail-label">Save</span>
+          </div>
+          <div class="rail-btn-wrap">
+            <button type="button" class="rail-btn" style="border-color:rgba(199,125,255,0.55);color:var(--purple-bright);" aria-label="Open flip flashcards for this deck" onclick="openFlashcardsFromDeck()">🗂</button>
+            <span class="rail-label">Cards</span>
           </div>
           <div class="rail-btn-wrap">
             <button type="button" class="rail-btn" style="border-color:rgba(0,245,212,0.55);color:var(--cyan);" aria-label="Launch Quiz Mode" onclick="openQuizFromDeck()">🎯</button>
@@ -1062,6 +1090,40 @@
         <div style="display:flex;gap:8px;align-items:center;">
           <button id="quizSkipBtn" type="button" class="mini-action-btn" style="min-height:42px;padding:0 14px;" onclick="nextQuizQuestion()">Skip</button>
           <button id="quizNextBtn" type="button" class="btn-primary-grad quiz-nav" onclick="nextQuizQuestion()">Next →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FLASHCARDS OVERLAY -->
+  <div id="flashcardsOverlay" class="overlay-screen" role="dialog" aria-modal="true" aria-label="Study Flashcards">
+    <div class="quiz-stage" style="max-width:660px;">
+      <div class="quiz-header">
+        <div class="quiz-hud-row">
+          <button type="button" class="icon-circle-btn" style="width:44px;height:44px;" aria-label="Back from Flashcards" onclick="closeFlashcardsOverlay()">←</button>
+          <div style="flex:1;min-width:0;">
+            <div id="fcTopicTitle" style="font-family:var(--font-display);font-size:16px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Study Flashcards</div>
+            <div id="fcMetaLine" style="font-family:var(--font-mono);font-size:11px;color:var(--cyan);">0/0 mastered</div>
+          </div>
+          <div style="display:flex;gap:6px;align-items:center;">
+            <button type="button" class="icon-circle-btn" style="width:40px;height:40px;" aria-label="Shuffle flashcards" onclick="shuffleActiveFlashcards()">⇄</button>
+            <button type="button" class="icon-circle-btn" style="width:40px;height:40px;" aria-label="Read flashcard aloud" onclick="speakActiveFlashcard()">🔊</button>
+          </div>
+        </div>
+        <div class="quiz-progress-track">
+          <div id="fcProgressFill" class="quiz-progress-fill"></div>
+        </div>
+      </div>
+      <div id="fcBody" class="quiz-body" style="display:flex;flex-direction:column;"></div>
+      <div id="fcFooter" class="hidden" style="border-top:1px solid var(--outline);background:rgba(19,17,38,0.96);padding:12px 16px;display:flex;flex-direction:column;gap:10px;">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+          <button type="button" class="flash-action-btn learning" onclick="markActiveFlashcard('LEARNING')">Still Learning</button>
+          <button type="button" class="flash-action-btn mastered" onclick="markActiveFlashcard('GOT_IT')">Got It</button>
+        </div>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+          <button id="fcPrevBtn" type="button" class="mini-action-btn" style="min-height:42px;padding:0 14px;" onclick="prevFlashcard()">← Prev</button>
+          <button id="fcFlipBtn" type="button" class="mini-action-btn" style="min-height:42px;padding:0 18px;border-color:rgba(0,245,212,0.5);color:var(--cyan);" onclick="toggleFlipFlashcard()">Flip Card</button>
+          <button id="fcNextBtn" type="button" class="mini-action-btn" style="min-height:42px;padding:0 14px;" onclick="nextFlashcard()">Next →</button>
         </div>
       </div>
     </div>
@@ -2153,6 +2215,171 @@
     function escapeHtml(str) {
       return String(str || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
     }
+
+    // ---------- DEDICATED FLIP FLASHCARDS ----------
+    const FLASHCARD_COUNTS = [6, 8, 12];
+    const DEMO_FLASHCARD_SESSION = {
+      topicTitle: 'Transformer Self-Attention',
+      language: 'ENGLISH',
+      cards: [
+        { id: 'fc_s1', front: 'What problem does Self-Attention solve compared to RNNs?', back: 'It processes all tokens in parallel and directly connects distant words, eliminating long-range memory bottlenecks.', hint: 'Think about reading speed and distance.', tag: 'Core Idea' },
+        { id: 'fc_s2', front: 'What is the role of the Query (Q) vector?', back: 'Query represents what the current token is searching for in the rest of the sentence.', hint: 'It asks the question.', tag: 'QKV Vectors' },
+        { id: 'fc_s3', front: 'How do Key (K) and Value (V) differ?', back: 'Key is the label each token advertises for matching, while Value holds the actual meaning passed forward.', hint: 'Label vs payload.', tag: 'QKV Vectors' },
+        { id: 'fc_s4', front: 'Why divide QK^T by sqrt(d_k) before softmax?', back: 'Scaling prevents large dot products from pushing softmax into flat regions with tiny gradients.', hint: 'Gradient stability.', tag: 'Math' },
+        { id: 'fc_s5', front: 'What does softmax output in attention?', back: 'A probability distribution of weights summing to 1 that blends each token’s Value vector.', hint: 'Weights between 0 and 1.', tag: 'Formula' },
+        { id: 'fc_s6', front: 'Why use Multi-Head Attention?', back: 'Multiple heads learn different relationships simultaneously—syntax, coreference, and meaning.', hint: 'Multiple spotlights at once.', tag: 'Architecture' }
+      ]
+    };
+    state.flashcardCount = 8;
+    state.fcSession = null;
+    state.fcOrder = [];
+    state.fcIdx = 0;
+    state.fcFlipped = false;
+    state.fcMarks = {};
+    state.fcFilter = 'ALL';
+    state.fcFinished = false;
+    state.lastFcReq = null;
+
+    function renderFlashcardConfig() {
+      const wrap = document.getElementById('flashcardCountChips');
+      if (!wrap) return;
+      wrap.innerHTML = `<span style="font-family:var(--font-mono);font-size:10.5px;color:var(--ink-muted);">CARDS:</span>` +
+        FLASHCARD_COUNTS.map(n => `<button type="button" class="quiz-chip ${state.flashcardCount === n ? 'active-purple' : ''}" onclick="setFlashcardCount(${n})">${n} Cards</button>`).join('');
+      const lbl = document.getElementById('flashcardsBtnLabel');
+      if (lbl) lbl.textContent = `Flashcards · ${state.flashcardCount} flip cards`;
+    }
+    function setFlashcardCount(n) { state.flashcardCount = n; renderFlashcardConfig(); }
+    renderFlashcardConfig();
+
+    function openSampleFlashcards() {
+      state.fcSession = DEMO_FLASHCARD_SESSION;
+      state.fcOrder = [...DEMO_FLASHCARD_SESSION.cards];
+      state.fcIdx = 0; state.fcFlipped = false; state.fcMarks = {}; state.fcFilter = 'ALL'; state.fcFinished = false;
+      document.getElementById('flashcardsOverlay').classList.add('active');
+      renderFlashcardView();
+    }
+    function openFlashcardsFromComposer() {
+      const useSyllabus = state.inputMode === 'SYLLABUS' && state.attachedSyllabus;
+      const topic = document.getElementById('promptInput').value.trim();
+      if (!useSyllabus && !topic) { showToast('Enter a topic or attach syllabus content first.'); return; }
+      startFlashcards({
+        mode: useSyllabus ? 'SYLLABUS' : 'TEXT',
+        topic: topic || (useSyllabus ? state.attachedSyllabus.name : 'Study Flashcards'),
+        syllabus: useSyllabus ? state.attachedSyllabus : null,
+        focus: document.getElementById('syllabusFocusInput').value.trim(),
+        deck: null,
+        count: state.flashcardCount
+      });
+    }
+    function openFlashcardsFromDeck() {
+      if (!state.activeDeck) return;
+      stopSpeech();
+      startFlashcards({ mode: 'DECK', topic: state.activeDeck.topicTitle || 'Deck Flashcards', syllabus: null, focus: '', deck: state.activeDeck, count: state.flashcardCount });
+    }
+    async function startFlashcards(req) {
+      state.lastFcReq = req;
+      state.fcSession = null;
+      document.getElementById('flashcardsOverlay').classList.add('active');
+      document.getElementById('fcFooter').classList.add('hidden');
+      document.getElementById('fcTopicTitle').textContent = req.topic;
+      document.getElementById('fcMetaLine').textContent = `Generating ${req.count} cards...`;
+      document.getElementById('fcBody').innerHTML = `<div style="margin:auto;text-align:center;display:flex;flex-direction:column;align-items:center;gap:12px;"><span class="spinner" style="width:28px;height:28px;color:var(--cyan);"></span><div style="font-family:var(--font-display);font-size:18px;font-weight:700;">Crafting your flashcards...</div></div>`;
+      try {
+        const res = await postJson('/api/flashcards', {
+          mode: req.mode, topic: req.topic, syllabus: req.syllabus, focus: req.focus, deck: req.deck, count: req.count, language: req.deck?.languageMode || state.language
+        });
+        state.fcSession = { topicTitle: res.topicTitle || req.topic, language: req.deck?.languageMode || state.language, cards: res.cards || [] };
+        state.fcOrder = [...state.fcSession.cards];
+        state.fcIdx = 0; state.fcFlipped = false; state.fcMarks = {}; state.fcFilter = 'ALL'; state.fcFinished = false;
+        renderFlashcardView();
+      } catch (e) {
+        document.getElementById('fcBody').innerHTML = `<div style="margin:auto;text-align:center;max-width:400px;display:flex;flex-direction:column;gap:12px;align-items:center;"><div class="error-banner">${escapeHtml(e.message || 'Could not create flashcards.')}</div><div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;"><button type="button" class="btn-primary-grad compact" onclick="startFlashcards(state.lastFcReq)">Try Again</button><button type="button" class="mini-action-btn" style="color:var(--cyan);min-height:42px;" onclick="openSampleFlashcards()">Preview Sample Cards</button></div></div>`;
+      }
+    }
+    function getVisibleFlashcards() {
+      return state.fcFilter === 'LEARNING' ? state.fcOrder.filter(c => state.fcMarks[c.id] === 'LEARNING') : state.fcOrder;
+    }
+    function renderFlashcardView() {
+      if (!state.fcSession) return;
+      const body = document.getElementById('fcBody');
+      const footer = document.getElementById('fcFooter');
+      const mastered = state.fcOrder.filter(c => state.fcMarks[c.id] === 'GOT_IT').length;
+      const learning = state.fcOrder.filter(c => state.fcMarks[c.id] === 'LEARNING').length;
+      const total = state.fcOrder.length;
+      document.getElementById('fcTopicTitle').textContent = state.fcSession.topicTitle;
+      document.getElementById('fcMetaLine').textContent = `${mastered}/${total} mastered · ${state.fcSession.language === 'HINGLISH' ? 'Hinglish' : 'English'}`;
+      if (state.fcFinished) {
+        const pct = total > 0 ? Math.round((mastered * 100) / total) : 0;
+        document.getElementById('fcProgressFill').style.width = '100%';
+        footer.classList.add('hidden');
+        body.innerHTML = `<div style="margin:auto;text-align:center;display:flex;flex-direction:column;align-items:center;gap:14px;"><div class="quiz-result-ring">${pct}%</div><div><h2 style="font-family:var(--font-display);font-size:22px;font-weight:700;">Deck Round Complete</h2><p style="font-family:var(--font-mono);font-size:12.5px;color:var(--ink-muted);margin-top:4px;">${mastered} Got It · ${learning} Still Learning · ${total} Total</p></div><div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;">${learning > 0 ? `<button type="button" class="btn-primary-grad compact" onclick="studyMissedFlashcards()">Study ${learning} Learning</button>` : ''}<button type="button" class="mini-action-btn" style="min-height:42px;color:var(--cyan);" onclick="restartFlashcards()">Restart Deck</button></div></div>`;
+        return;
+      }
+      const list = getVisibleFlashcards();
+      const idx = Math.min(state.fcIdx, Math.max(0, list.length - 1));
+      state.fcIdx = idx;
+      const card = list[idx];
+      if (!card) return;
+      document.getElementById('fcProgressFill').style.width = `${Math.round(((idx + 1) * 100) / list.length)}%`;
+      footer.classList.remove('hidden');
+      document.getElementById('fcPrevBtn').disabled = idx === 0;
+      document.getElementById('fcNextBtn').disabled = idx >= list.length - 1;
+      document.getElementById('fcFlipBtn').textContent = state.fcFlipped ? 'Show Question' : 'Flip Card';
+      body.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px;flex-wrap:wrap;">
+          <div style="display:flex;gap:6px;">
+            <button type="button" class="engine-chip ${state.fcFilter === 'ALL' ? 'active' : ''}" onclick="setFcFilter('ALL')">All (${total})</button>
+            <button type="button" class="engine-chip ${state.fcFilter === 'LEARNING' ? 'active' : ''}" ${learning === 0 ? 'disabled' : ''} onclick="setFcFilter('LEARNING')">Need Review (${learning})</button>
+          </div>
+          <span style="font-family:var(--font-mono);font-size:12px;color:var(--ink-muted);">Card ${idx + 1} of ${list.length}</span>
+        </div>
+        <div class="flip-scene">
+          <button type="button" class="flip-card ${state.fcFlipped ? 'flipped' : ''}" onclick="toggleFlipFlashcard()">
+            <div class="flip-face flip-front">
+              <div style="width:100%;display:flex;justify-content:space-between;font-family:var(--font-mono);font-size:11.5px;"><span style="color:var(--cyan);font-weight:700;">QUESTION</span><span style="color:var(--ink-muted);">${escapeHtml(card.tag || state.fcSession.topicTitle)}</span></div>
+              <p style="font-family:var(--font-display);font-size:clamp(20px,4vw,26px);font-weight:700;text-align:center;line-height:1.3;">${escapeHtml(card.front)}</p>
+              <div style="font-family:var(--font-mono);font-size:11.5px;color:var(--ink-subtle);">Tap card to flip</div>
+            </div>
+            <div class="flip-face flip-back">
+              <div style="width:100%;display:flex;justify-content:space-between;font-family:var(--font-mono);font-size:11.5px;"><span style="color:var(--amber);font-weight:700;">ANSWER</span><span style="color:var(--ink-muted);">${escapeHtml(card.tag || state.fcSession.topicTitle)}</span></div>
+              <p style="font-size:clamp(16px,3.2vw,19px);text-align:center;line-height:1.55;">${escapeHtml(card.back)}</p>
+              <div style="font-family:var(--font-mono);font-size:11.5px;color:var(--cyan);">Tap to flip back · Rate below</div>
+            </div>
+          </button>
+        </div>`;
+    }
+    function toggleFlipFlashcard() { state.fcFlipped = !state.fcFlipped; renderFlashcardView(); }
+    function setFcFilter(f) { state.fcFilter = f; state.fcIdx = 0; state.fcFlipped = false; renderFlashcardView(); }
+    function prevFlashcard() { if (state.fcIdx > 0) { state.fcIdx--; state.fcFlipped = false; renderFlashcardView(); } }
+    function nextFlashcard() { const list = getVisibleFlashcards(); if (state.fcIdx < list.length - 1) { state.fcIdx++; state.fcFlipped = false; renderFlashcardView(); } }
+    function markActiveFlashcard(mark) {
+      const list = getVisibleFlashcards();
+      const card = list[state.fcIdx];
+      if (!card) return;
+      state.fcMarks[card.id] = mark;
+      if (state.fcIdx >= list.length - 1) {
+        if (state.fcFilter === 'LEARNING') {
+          const left = state.fcOrder.filter(c => state.fcMarks[c.id] === 'LEARNING');
+          if (!left.length) { state.fcFilter = 'ALL'; state.fcFinished = true; } else { state.fcIdx = 0; state.fcFlipped = false; }
+        } else { state.fcFinished = true; }
+      } else { state.fcIdx++; state.fcFlipped = false; }
+      renderFlashcardView();
+    }
+    function studyMissedFlashcards() { state.fcFilter = 'LEARNING'; state.fcIdx = 0; state.fcFlipped = false; state.fcFinished = false; renderFlashcardView(); }
+    function restartFlashcards() { state.fcMarks = {}; state.fcFilter = 'ALL'; state.fcIdx = 0; state.fcFlipped = false; state.fcFinished = false; renderFlashcardView(); }
+    function shuffleActiveFlashcards() {
+      for (let i = state.fcOrder.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [state.fcOrder[i], state.fcOrder[j]] = [state.fcOrder[j], state.fcOrder[i]];
+      }
+      state.fcIdx = 0; state.fcFlipped = false; state.fcFinished = false; renderFlashcardView();
+    }
+    function speakActiveFlashcard() {
+      const card = getVisibleFlashcards()[state.fcIdx];
+      if (!card) return;
+      speakText(state.fcFlipped ? `Answer: ${card.back}` : card.front, state.fcSession?.language || state.language);
+    }
+    function closeFlashcardsOverlay() { stopSpeech(); document.getElementById('flashcardsOverlay').classList.remove('active'); }
 
     init();
   </script>

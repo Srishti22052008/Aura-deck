@@ -4,9 +4,12 @@ import {
   buildCardSpeechText,
   buildComicImagePrompt,
   buildQuizSpeechText,
+  buildStudyFlashcardSpeech,
   COMIC_STYLE_OPTIONS,
+  computeFlashcardProgress,
   computeQuizSummary,
   DEMO_DECK,
+  deriveFlashcardsFromDeck,
   extractJsonString,
   getLanguageSubtitle,
   getVoiceProfileForLanguage,
@@ -15,8 +18,10 @@ import {
   normalizeComicPanels,
   normalizeDeckCards,
   normalizeQuizQuestions,
+  normalizeStudyFlashcards,
   parseCloudflareImagePayload,
   shouldAutoSpeakOnCardChange,
+  shuffleFlashcards,
 } from './auraLogic';
 
 test('extractJsonString strips markdown fences and surrounding prose', () => {
@@ -145,4 +150,40 @@ test('parseCloudflareImagePayload handles both FLUX JSON base64 and SDXL raw byt
     JSON.stringify({ success: false, errors: [{ message: 'Invalid token' }] })
   );
   assert.throws(() => parseCloudflareImagePayload('application/json', errJson), /Invalid token/);
+});
+
+test('normalizeStudyFlashcards filters empty cards and supports term/definition aliases', () => {
+  const cards = normalizeStudyFlashcards([
+    { term: 'Entropy', definition: 'Measure of disorder.', hint: 'Chaos' },
+    { front: 'Valid Q', back: 'Valid A', tag: 'Core' },
+    { front: '', back: 'Missing front' },
+    null,
+  ]);
+  assert.equal(cards.length, 2);
+  assert.equal(cards[0].front, 'Entropy');
+  assert.equal(cards[0].back, 'Measure of disorder.');
+  assert.equal(cards[1].id, 'fc_2');
+});
+
+test('deriveFlashcardsFromDeck converts DEMO_DECK into study flip cards', () => {
+  const cards = deriveFlashcardsFromDeck(DEMO_DECK);
+  assert.ok(cards.length >= 5);
+  assert.ok(cards.some((c) => /Query \(Q\)/.test(c.front)));
+});
+
+test('computeFlashcardProgress, shuffleFlashcards, and buildStudyFlashcardSpeech behave deterministically', () => {
+  const sample = [
+    { id: 'a', front: 'Q1', back: 'A1' },
+    { id: 'b', front: 'Q2', back: 'A2' },
+    { id: 'c', front: 'Q3', back: 'A3' },
+    { id: 'd', front: 'Q4', back: 'A4' },
+  ];
+  const progress = computeFlashcardProgress(sample, { a: 'GOT_IT', b: 'GOT_IT', c: 'LEARNING' });
+  assert.deepEqual(progress, { total: 4, mastered: 2, learning: 1, remaining: 1, percent: 50 });
+
+  const shuffled = shuffleFlashcards(sample, () => 0);
+  assert.equal(shuffled.length, 4);
+  assert.notEqual(shuffled[0].id, 'a');
+  assert.equal(buildStudyFlashcardSpeech(sample[0], 'FRONT'), 'Q1');
+  assert.equal(buildStudyFlashcardSpeech(sample[0], 'BACK'), 'Answer: A1');
 });

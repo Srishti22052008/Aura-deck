@@ -46,6 +46,22 @@ export function generateQuizSession(params: {
   return postJson('/api/quiz', params);
 }
 
+export function generateFlashcardsSession(params: {
+  mode: 'TEXT' | 'SYLLABUS' | 'DECK';
+  topic: string;
+  syllabus: SyllabusAttachment | null;
+  focus: string;
+  deck: Deck | null;
+  count: number;
+  language: LanguageMode;
+}): Promise<{
+  topicTitle: string;
+  sourceSummary: string;
+  cards: Array<{ id: string; front: string; back: string; hint?: string; tag?: string }>;
+}> {
+  return postJson('/api/flashcards', params);
+}
+
 export function fetchCardAnalogy(params: {
   kind: ExpressionKind;
   concept: string;

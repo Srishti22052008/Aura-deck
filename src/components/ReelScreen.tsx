@@ -14,6 +14,7 @@ interface ReelScreenProps {
   onToggleSpeech: () => void;
   onRefreshCard: () => void;
   onToggleSave: () => void;
+  onOpenFlashcards: () => void;
   onOpenQuiz: () => void;
   onOpenSaved: () => void;
   onFetchAnalogy: (cardIdx: number, kind: ExpressionKind) => void;
@@ -31,6 +32,7 @@ export function ReelScreen({
   onToggleSpeech,
   onRefreshCard,
   onToggleSave,
+  onOpenFlashcards,
   onOpenQuiz,
   onOpenSaved,
   onFetchAnalogy,
@@ -335,6 +337,18 @@ export function ReelScreen({
             <span className="font-mono-aura text-[10px] text-[var(--ink-muted)]">
               {isSaved ? 'Saved' : 'Save'}
             </span>
+          </div>
+
+          <div className="flex flex-col items-center gap-1">
+            <button
+              type="button"
+              className="rail-btn border-[rgba(199,125,255,0.55)] text-[var(--purple-bright)]"
+              aria-label="Open flip flashcards for this deck"
+              onClick={onOpenFlashcards}
+            >
+              🗂
+            </button>
+            <span className="font-mono-aura text-[10px] text-[var(--ink-muted)]">Cards</span>
           </div>
 
           <div className="flex flex-col items-center gap-1">

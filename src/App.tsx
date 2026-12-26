@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ComposerScreen } from './components/ComposerScreen';
 import { ComicStudioOverlay } from './components/ComicStudioOverlay';
+import { FlashcardsOverlay } from './components/FlashcardsOverlay';
 import { QuizOverlay } from './components/QuizOverlay';
 import { ReelScreen } from './components/ReelScreen';
 import { SavedDecksModal } from './components/SavedDecksModal';
 import {
   fetchCardAnalogy,
+  generateFlashcardsSession,
   generateQuizSession,
   generateReelDeck,
   refreshFlashCard,
@@ -14,6 +16,8 @@ import type {
   Deck,
   ExpressionKind,
   ComicModelOption,
+  FlashcardRequest,
+  FlashcardSession,
   InputMode,
   LanguageMode,
   QuizDifficultyOption,
@@ -27,6 +31,8 @@ import {
   computeQuizSummary,
   CURATED_WISDOM,
   DEMO_DECK,
+  DEMO_FLASHCARD_SESSION,
+  deriveFlashcardsFromDeck,
   COMIC_MODEL_OPTIONS,
   loadSavedDecksFromStorage,
   QUIZ_DIFFICULTIES,
@@ -43,6 +49,7 @@ export default function App() {
   const [syllabusFocus, setSyllabusFocus] = useState('');
   const [quizDifficulty, setQuizDifficulty] = useState<QuizDifficultyOption>(QUIZ_DIFFICULTIES[1]);
   const [quizCount, setQuizCount] = useState<number>(5);
+  const [flashcardCount, setFlashcardCount] = useState<number>(8);
   const [selectedComicModel, setSelectedComicModel] = useState<ComicModelOption>(COMIC_MODEL_OPTIONS[0]);
 
   const [composerError, setComposerError] = useState('');
@@ -70,6 +77,12 @@ export default function App() {
   const [quizAnswers, setQuizAnswers] = useState<Record<number, number>>({});
   const [quizFinished, setQuizFinished] = useState(false);
   const [lastQuizReq, setLastQuizReq] = useState<QuizRequest | null>(null);
+
+  const [flashcardsOpen, setFlashcardsOpen] = useState(false);
+  const [flashcardsLoading, setFlashcardsLoading] = useState(false);
+  const [flashcardsError, setFlashcardsError] = useState('');
+  const [flashcardSession, setFlashcardSession] = useState<FlashcardSession | null>(null);
+  const [lastFlashcardReq, setLastFlashcardReq] = useState<FlashcardRequest | null>(null);
 
   const [toastMsg, setToastMsg] = useState('');
   const toastTimerRef = useRef<number | undefined>(undefined);
@@ -359,6 +372,86 @@ export default function App() {
     });
   };
 
+  const startFlashcardsGeneration = async (req: FlashcardRequest) => {
+    setLastFlashcardReq(req);
+    setFlashcardSession(null);
+    setFlashcardsError('');
+    setFlashcardsLoading(true);
+    setFlashcardsOpen(true);
+
+    try {
+      const res = await generateFlashcardsSession({
+        mode: req.mode,
+        topic: req.topic,
+        syllabus: req.syllabus,
+        focus: req.focus,
+        deck: req.deck,
+        count: req.count,
+        language: req.deck?.languageMode || language,
+      });
+      setFlashcardSession({
+        topicTitle: res.topicTitle,
+        sourceSummary: res.sourceSummary,
+        language: req.deck?.languageMode || language,
+        cards: res.cards,
+      });
+    } catch (err) {
+      if (req.mode === 'DECK' && req.deck) {
+        const derived = deriveFlashcardsFromDeck(req.deck);
+        if (derived.length > 0) {
+          setFlashcardSession({
+            topicTitle: req.deck.topicTitle,
+            sourceSummary: req.deck.sourceSummary,
+            language: req.deck.languageMode || language,
+            cards: derived,
+          });
+          showToast('Created flip cards directly from your Reel deck.');
+          return;
+        }
+      }
+      setFlashcardsError(err instanceof Error ? err.message : 'Could not create flashcards.');
+    } finally {
+      setFlashcardsLoading(false);
+    }
+  };
+
+  const handleOpenFlashcardsFromComposer = () => {
+    const useSyllabus = inputMode === 'SYLLABUS' && syllabus;
+    if (!useSyllabus && !promptText.trim()) {
+      showToast('Enter a topic or attach syllabus content first.');
+      return;
+    }
+    startFlashcardsGeneration({
+      mode: useSyllabus ? 'SYLLABUS' : 'TEXT',
+      topic: promptText.trim() || (useSyllabus ? syllabus.name : 'Study Flashcards'),
+      syllabus: useSyllabus ? syllabus : null,
+      focus: syllabusFocus.trim(),
+      deck: null,
+      count: flashcardCount,
+    });
+  };
+
+  const handleOpenFlashcardsFromDeck = () => {
+    if (!activeDeck) return;
+    stopSpeech();
+    setSpeakingActive(false);
+    startFlashcardsGeneration({
+      mode: 'DECK',
+      topic: activeDeck.topicTitle || 'Deck Flashcards',
+      syllabus: null,
+      focus: '',
+      deck: activeDeck,
+      count: flashcardCount,
+    });
+  };
+
+  const handleOpenSampleFlashcards = () => {
+    setFlashcardsError('');
+    setFlashcardsLoading(false);
+    setFlashcardSession(DEMO_FLASHCARD_SESSION);
+    setFlashcardsOpen(true);
+  };
+
   const quizSummary = useMemo(
     () => computeQuizSummary(quizSession?.questions || [], quizAnswers),
     [quizSession, quizAnswers]
@@ -409,11 +502,15 @@ export default function App() {
             onChangeQuizDifficulty={setQuizDifficulty}
             quizCount={quizCount}
             onChangeQuizCount={setQuizCount}
+            flashcardCount={flashcardCount}
+            onChangeFlashcardCount={setFlashcardCount}
             composerError={composerError}
             isGeneratingDeck={isGeneratingDeck}
             savedCount={savedDecks.length}
             onGenerateReel={handleGenerateReel}
             onOpenSampleReel={() => openDeckInReel(DEMO_DECK, true)}
+            onOpenFlashcards={handleOpenFlashcardsFromComposer}
+            onOpenSampleFlashcards={handleOpenSampleFlashcards}
             onOpenQuiz={handleOpenQuizFromComposer}
             onOpenStudio={() => setStudioOpen(true)}
             onOpenSaved={() => setSavedModalOpen(true)}
@@ -431,6 +528,7 @@ export default function App() {
             onToggleSpeech={handleToggleSpeech}
             onRefreshCard={handleRefreshCurrentCard}
             onToggleSave={handleToggleSaveDeck}
+            onOpenFlashcards={handleOpenFlashcardsFromDeck}
             onOpenQuiz={handleOpenQuizFromDeck}
             onOpenSaved={() => setSavedModalOpen(true)}
             onFetchAnalogy={handleFetchAnalogy}
@@ -471,6 +569,22 @@ export default function App() {
         onRestartQuiz={() => lastQuizReq && startQuizGeneration(lastQuizReq)}
       />
 
+      <FlashcardsOverlay
+        isOpen={flashcardsOpen}
+        isLoading={flashcardsLoading}
+        error={flashcardsError}
+        topicFallback={lastFlashcardReq?.topic || promptText.trim() || 'Study Flashcards'}
+        requestedCount={lastFlashcardReq?.count || flashcardCount}
+        language={language}
+        session={flashcardSession}
+        onClose={() => {
+          stopSpeech();
+          setFlashcardsOpen(false);
+        }}
+        onRetry={() => lastFlashcardReq && startFlashcardsGeneration(lastFlashcardReq)}
+        onLoadSample={handleOpenSampleFlashcards}
+      />
+
       <ComicStudioOverlay
         isOpen={studioOpen}
         language={language}
@@ -496,7 +610,7 @@ export default function App() {
           role="status"
           aria-live="polite"
           className={`fixed left-1/2 z-[90] max-w-[90vw] -translate-x-1/2 rounded-full border border-[var(--cyan)] bg-[var(--surface-elevated)] px-4 py-2.5 text-center text-[13px] text-[var(--ink)] shadow-lg ${
-            studioOpen ? 'top-[70px]' : 'bottom-6'
+            studioOpen || flashcardsOpen ? 'top-[70px]' : 'bottom-6'
           }`}
         >
           {toastMsg}

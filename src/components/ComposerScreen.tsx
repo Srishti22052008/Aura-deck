@@ -5,7 +5,7 @@ import type {
   QuizDifficultyOption,
   SyllabusAttachment,
 } from '../types/aura';
-import { getLanguageSubtitle, QUICK_SPARKS, QUIZ_COUNTS, QUIZ_DIFFICULTIES } from '../utils/auraLogic';
+import { FLASHCARD_COUNTS, getLanguageSubtitle, QUICK_SPARKS, QUIZ_COUNTS, QUIZ_DIFFICULTIES } from '../utils/auraLogic';
 
 interface ComposerScreenProps {
   inputMode: InputMode;
@@ -23,11 +23,15 @@ interface ComposerScreenProps {
   onChangeQuizDifficulty: (diff: QuizDifficultyOption) => void;
   quizCount: number;
   onChangeQuizCount: (count: number) => void;
+  flashcardCount: number;
+  onChangeFlashcardCount: (count: number) => void;
   composerError: string;
   isGeneratingDeck: boolean;
   savedCount: number;
   onGenerateReel: () => void;
   onOpenSampleReel: () => void;
+  onOpenFlashcards: () => void;
+  onOpenSampleFlashcards: () => void;
   onOpenQuiz: () => void;
   onOpenStudio: () => void;
   onOpenSaved: () => void;
@@ -49,11 +53,15 @@ export function ComposerScreen({
   onChangeQuizDifficulty,
   quizCount,
   onChangeQuizCount,
+  flashcardCount,
+  onChangeFlashcardCount,
   composerError,
   isGeneratingDeck,
   savedCount,
   onGenerateReel,
   onOpenSampleReel,
+  onOpenFlashcards,
+  onOpenSampleFlashcards,
   onOpenQuiz,
   onOpenStudio,
   onOpenSaved,
@@ -340,6 +348,38 @@ export function ComposerScreen({
             )}
           </button>
 
+          <button type="button" className="btn-flashcards" onClick={onOpenFlashcards}>
+            <span aria-hidden="true">🗂</span>
+            <span>Flashcards · {flashcardCount} flip cards</span>
+          </button>
+
+          <div className="quiz-config-card">
+            <div className="font-mono-aura flex items-center justify-between gap-2.5 text-[11px]">
+              <span className="shrink-0 font-bold text-[var(--purple-bright)]">FLASHCARD DECK</span>
+              <button
+                type="button"
+                className="text-right text-[var(--cyan)] underline-offset-2 hover:underline"
+                onClick={onOpenSampleFlashcards}
+              >
+                Sample cards →
+              </button>
+            </div>
+            <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Flashcard count">
+              <span className="font-mono-aura text-[10.5px] text-[var(--ink-muted)]">CARDS:</span>
+              {FLASHCARD_COUNTS.map((n) => (
+                <button
+                  key={n}
+                  type="button"
+                  className={`quiz-chip ${flashcardCount === n ? 'active-purple' : ''}`}
+                  aria-pressed={flashcardCount === n}
+                  onClick={() => onChangeFlashcardCount(n)}
+                >
+                  {n} Cards
+                </button>
+              ))}
+            </div>
+          </div>
+
           <button type="button" className="btn-quiz" onClick={onOpenQuiz}>
             <span aria-hidden="true">🎯</span>
             <span>
@@ -390,7 +430,7 @@ export function ComposerScreen({
           </button>
 
           <p className="font-mono-aura mt-1 text-center text-[11px] text-[var(--ink-subtle)]">
-            Interactive Quiz Mode · Works with any topic, syllabus, or flashcard deck
+            Reels, Flip Flashcards &amp; Quiz Mode · Works with any topic or syllabus
           </p>
         </div>
       </main>
