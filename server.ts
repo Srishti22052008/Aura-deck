@@ -234,7 +234,7 @@ async function startServer() {
     }
   ]
 }
-Include 5 to 8 rich cards covering TITLE, OVERVIEW, EXPLAIN, ANALOGY, TAKEAWAYS, QUIZ. ${langDirective}`;
+Include 5 to 8 rich, briefly descriptive cards covering TITLE, OVERVIEW, EXPLAIN, ANALOGY, TAKEAWAYS, QUIZ. For EXPLAIN and ANALOGY cards, write a clear 3-4 sentence body (~50-80 words) covering what it is, how/why it works, and a concrete example. For OVERVIEW bullet details and TAKEAWAYS, write complete descriptive sentences (1-2 clear sentences each, not terse fragments). ${langDirective}`;
 
       let input: ReturnType<typeof buildMultimodalInput>;
       if (inputMode === 'SYLLABUS' && syllabus) {
@@ -368,7 +368,7 @@ ${sourceBlock}`;
         return;
       }
 
-      const prompt = `You are Aura Deck's Flashcard Specialist. Create a dedicated active-recall flip flashcard deck with EXACTLY ${safeCount} crisp, distinct cards from the source below.
+      const prompt = `You are Aura Deck's Flashcard Specialist. Create a dedicated active-recall flip flashcard deck with EXACTLY ${safeCount} rich, distinct cards from the source below. Make every card answer briefly descriptive and genuinely clear to learn from on its own.
 ${langDirective}
 Return strict JSON:
 {
@@ -376,9 +376,9 @@ Return strict JSON:
   "sourceSummary": "1 concise summary sentence",
   "cards": [
     {
-      "front": "Clear term, concept, or active-recall question (max 18 words)",
-      "back": "Concise accurate answer/definition and why it matters (1-3 short sentences)",
-      "hint": "Optional 3-8 word memory nudge without giving away the answer",
+      "front": "Clear, specific active-recall question or concept prompt (10-22 words)",
+      "back": "Briefly descriptive answer in 3-5 clear sentences (~55-95 words): define the concept clearly, explain how or why it works, and include a short concrete example or key exam takeaway.",
+      "hint": "Optional 4-10 word memory nudge without giving away the full answer",
       "tag": "1-2 word subtopic"
     }
   ]
@@ -421,7 +421,7 @@ ${sourceBlock}`;
     try {
       const { card, topicTitle, language } = req.body ?? {};
       const parsed = await runJsonInteraction(
-        `Regenerate and improve this ${card?.type || 'EXPLAIN'} flashcard for topic "${topicTitle}" in ${language || 'ENGLISH'}. Keep the same JSON shape as a single flashcard object: ${JSON.stringify(card)}`
+        `Regenerate and enrich this ${card?.type || 'EXPLAIN'} flashcard for topic "${topicTitle}" in ${language || 'ENGLISH'}. Write a clear, briefly descriptive explanation (3-4 sentences with a practical example or insight where helpful). Keep the same JSON shape as a single flashcard object: ${JSON.stringify(card)}`
       );
       const rawCard = Array.isArray(parsed)
         ? parsed[0]

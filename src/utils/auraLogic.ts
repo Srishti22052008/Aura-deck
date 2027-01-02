@@ -139,43 +139,43 @@ export const DEMO_FLASHCARD_SESSION: FlashcardSession = {
     {
       id: 'fc_sample_1',
       front: 'What problem does Self-Attention solve compared to RNNs?',
-      back: 'It processes all tokens in parallel and directly connects distant words, eliminating long-range memory bottlenecks.',
-      hint: 'Think about reading speed and distance.',
+      back: 'RNNs read sentences strictly one word at a time, which slows down training and makes early words fade before the end of a long passage. Self-Attention lets every token look at every other token directly in a single parallel step. For example, in a 40-word sentence, the final pronoun can connect straight back to its subject in the first clause without squeezing meaning through a single hidden state.',
+      hint: 'Think about reading speed and distance between words.',
       tag: 'Core Idea',
     },
     {
       id: 'fc_sample_2',
-      front: 'What is the role of the Query (Q) vector?',
-      back: 'Query represents what the current token is searching for in the rest of the sentence.',
-      hint: 'It asks the question.',
+      front: 'What is the role of the Query (Q) vector in self-attention?',
+      back: 'The Query vector encodes what kind of information the current token is actively searching for from the rest of the sentence. It is created by multiplying the token’s embedding by a learned weight matrix W_Q, and it is then compared against every other token’s Key vector via dot product. For instance, the word "it" generates a Query that searches for singular nouns earlier in the sentence so it can resolve what "it" refers to.',
+      hint: 'It asks the matching question for the current token.',
       tag: 'QKV Vectors',
     },
     {
       id: 'fc_sample_3',
-      front: 'How do Key (K) and Value (V) differ?',
-      back: 'Key is the label each token advertises for matching, while Value holds the actual meaning passed forward after matching.',
-      hint: 'Label vs payload.',
+      front: 'How do Key (K) and Value (V) vectors differ in attention?',
+      back: 'The Key vector acts like a searchable label or index describing what each token can offer when another token queries it. The Value vector carries the actual contextual information that gets blended and passed forward once a match score is computed. Think of a YouTube search: your Query matches video titles (Keys), and then you actually watch the content inside the winning videos (Values).',
+      hint: 'Compare the searchable label with the actual payload.',
       tag: 'QKV Vectors',
     },
     {
       id: 'fc_sample_4',
-      front: 'Why divide QK^T by sqrt(d_k) before softmax?',
-      back: 'Scaling prevents large dot products from pushing softmax into flat regions with vanishingly small gradients.',
-      hint: 'Gradient stability.',
+      front: 'Why do we divide QK^T by sqrt(d_k) before applying softmax?',
+      back: 'When the vector dimension d_k is large, dot products between random Query and Key vectors grow large in variance and magnitude. Feeding huge positive or negative scores into softmax pushes the curve into nearly flat extreme regions where probabilities snap to 0 or 1 and gradients almost vanish, stalling learning. Dividing by sqrt(d_k) rescales the scores back toward unit variance so training stays smooth and stable.',
+      hint: 'Keep softmax out of saturated flat regions during backprop.',
       tag: 'Math',
     },
     {
       id: 'fc_sample_5',
-      front: 'What does softmax output in the attention formula?',
-      back: 'A probability distribution of weights summing to 1 that decides how much each token’s Value contributes.',
-      hint: 'Weights between 0 and 1.',
+      front: 'What does softmax output in the scaled dot-product attention formula?',
+      back: 'Softmax turns the raw similarity scores for a given token into positive attention weights that sum to exactly 1. These weights decide how strongly each token’s Value vector contributes to the final weighted-sum representation. For example, if "bank" scores 0.88 against "river" and 0.04 against "the", the updated representation for "bank" pulls most of its meaning from water rather than finance.',
+      hint: 'Normalized weights between 0 and 1 that sum to 1.',
       tag: 'Formula',
     },
     {
       id: 'fc_sample_6',
-      front: 'Why use Multi-Head Attention instead of a single head?',
-      back: 'Multiple heads learn different relationships simultaneously—like grammar, coreference, and semantic meaning.',
-      hint: 'Multiple spotlights at once.',
+      front: 'Why do Transformers use Multi-Head Attention instead of a single head?',
+      back: 'A single attention head averages all relationships together, which forces it to prioritize only one type of pattern at a time. Multi-Head Attention runs several smaller attention heads in parallel, each with its own learned Q, K, and V projections, so different heads can specialize simultaneously. One head might track subject-verb agreement, another resolves pronouns, and a third captures emotional tone or long-range semantic clues before concatenating the results.',
+      hint: 'Multiple specialized spotlights running in parallel.',
       tag: 'Architecture',
     },
   ],
@@ -307,7 +307,7 @@ export const DEMO_DECK: Deck = {
       type: 'EXPLAIN',
       badgeLabel: 'CORE CONCEPT',
       title: 'Scaled Dot-Product Attention',
-      body: 'Each Query takes a dot product with every Key, scales down by sqrt(d_k) to keep gradients stable, and passes through softmax to blend the Value vectors.',
+      body: 'Each token projects into a Query vector and takes a dot product with every other token’s Key vector to measure relevance across the entire sentence. Those raw scores are divided by sqrt(d_k) so large dimensions do not push softmax into flat regions with vanishing gradients. Finally, softmax turns the scores into weights summing to 1 and blends the Value vectors into a context-aware representation.',
       keyTerms: ['Softmax Weights', 'Dot Product', 'Context Window', 'Multi-Head'],
     },
     {
@@ -627,9 +627,9 @@ export function normalizeStudyFlashcards(rawCards: unknown): StudyFlashcard[] {
     .filter((c): c is Record<string, unknown> => Boolean(c && typeof c === 'object'))
     .slice(0, 20)
     .map((c, idx) => {
-      const front = String(c.front ?? c.question ?? c.term ?? '').trim().slice(0, 240);
-      const back = String(c.back ?? c.answer ?? c.definition ?? '').trim().slice(0, 520);
-      const hint = c.hint ? String(c.hint).trim().slice(0, 140) : undefined;
+      const front = String(c.front ?? c.question ?? c.term ?? '').trim().slice(0, 300);
+      const back = String(c.back ?? c.answer ?? c.definition ?? '').trim().slice(0, 1200);
+      const hint = c.hint ? String(c.hint).trim().slice(0, 200) : undefined;
       const tag = c.tag ? String(c.tag).trim().slice(0, 32) : undefined;
       return {
         id: String(c.id || `fc_${idx + 1}`).trim().slice(0, 48),

@@ -1134,13 +1134,13 @@ a:focus-visible {
   perspective: 1200px;
   display: flex;
   align-items: stretch;
-  min-height: 290px;
+  min-height: 340px;
 }
 
 .flip-card {
   position: relative;
   width: 100%;
-  min-height: 290px;
+  min-height: 340px;
   transform-style: preserve-3d;
   transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
   border: 0;
@@ -1152,7 +1152,7 @@ a:focus-visible {
 @media (min-width: 1024px) {
   .flip-scene,
   .flip-card {
-    min-height: 390px;
+    min-height: 430px;
   }
 }
 

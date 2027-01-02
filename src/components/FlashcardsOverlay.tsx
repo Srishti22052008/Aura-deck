@@ -411,8 +411,8 @@ export function FlashcardsOverlay({
                             : currentCard.tag || session?.topicTitle}
                         </span>
                       </div>
-                      <div className="my-auto py-4 text-center max-w-[560px]">
-                        <p className="text-[clamp(16px,2.2vw,22px)] font-medium leading-[1.58] text-[var(--ink)]">
+                      <div className="my-auto w-full max-w-[600px] py-4 text-left">
+                        <p className="text-[clamp(14.5px,1.7vw,17.5px)] font-normal leading-[1.68] text-[var(--ink)]">
                           {currentCard.back}
                         </p>
                       </div>

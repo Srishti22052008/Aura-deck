@@ -152,17 +152,23 @@ test('parseCloudflareImagePayload handles both FLUX JSON base64 and SDXL raw byt
   assert.throws(() => parseCloudflareImagePayload('application/json', errJson), /Invalid token/);
 });
 
-test('normalizeStudyFlashcards filters empty cards and supports term/definition aliases', () => {
+test('normalizeStudyFlashcards filters empty cards, supports aliases, and preserves longer descriptions', () => {
+  const longBack = 'Self-attention connects every token to every other token in parallel. '.repeat(11).trim();
+  const overlyLongBack = 'A'.repeat(1400);
+  assert.ok(longBack.length > 520 && longBack.length < 1200);
   const cards = normalizeStudyFlashcards([
     { term: 'Entropy', definition: 'Measure of disorder.', hint: 'Chaos' },
-    { front: 'Valid Q', back: 'Valid A', tag: 'Core' },
+    { front: 'Valid Q', back: longBack, tag: 'Core' },
+    { front: 'Cap check', back: overlyLongBack },
     { front: '', back: 'Missing front' },
     null,
   ]);
-  assert.equal(cards.length, 2);
+  assert.equal(cards.length, 3);
   assert.equal(cards[0].front, 'Entropy');
   assert.equal(cards[0].back, 'Measure of disorder.');
   assert.equal(cards[1].id, 'fc_2');
+  assert.equal(cards[1].back, longBack);
+  assert.equal(cards[2].back.length, 1200);
 });
 
 test('deriveFlashcardsFromDeck converts DEMO_DECK into study flip cards', () => {
