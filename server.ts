@@ -688,6 +688,42 @@ Include EXACTLY 4 distinct sequential panels that tell a mini story with a clear
     }
   });
 
+  app.get('/google1d7a1fd2dfe2ea4f.html', (_req, res) => {
+    const publicFile = path.resolve(__dirname, 'public', 'google1d7a1fd2dfe2ea4f.html');
+    const prodFile = path.resolve(__dirname, 'dist', 'google1d7a1fd2dfe2ea4f.html');
+    if (fs.existsSync(publicFile)) {
+      res.type('text/html').sendFile(publicFile);
+    } else if (fs.existsSync(prodFile)) {
+      res.type('text/html').sendFile(prodFile);
+    } else {
+      res.status(404).send('google1d7a1fd2dfe2ea4f.html not found');
+    }
+  });
+
+  app.get('/robots.txt', (_req, res) => {
+    const publicFile = path.resolve(__dirname, 'public', 'robots.txt');
+    const prodFile = path.resolve(__dirname, 'dist', 'robots.txt');
+    if (fs.existsSync(publicFile)) {
+      res.type('text/plain').sendFile(publicFile);
+    } else if (fs.existsSync(prodFile)) {
+      res.type('text/plain').sendFile(prodFile);
+    } else {
+      res.status(404).send('robots.txt not found');
+    }
+  });
+
+  app.get('/sitemap.xml', (_req, res) => {
+    const publicFile = path.resolve(__dirname, 'public', 'sitemap.xml');
+    const prodFile = path.resolve(__dirname, 'dist', 'sitemap.xml');
+    if (fs.existsSync(publicFile)) {
+      res.type('application/xml').sendFile(publicFile);
+    } else if (fs.existsSync(prodFile)) {
+      res.type('application/xml').sendFile(prodFile);
+    } else {
+      res.status(404).send('sitemap.xml not found');
+    }
+  });
+
   if (process.env.NODE_ENV !== 'production') {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({

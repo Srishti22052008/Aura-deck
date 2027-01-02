@@ -1,6 +1,6 @@
 {
   "name": "Aura Deck",
-  "description": "Turn any topic or syllabus into an AI Flashcard Reel and Interactive Quiz Mode.",
+  "description": "Turn any topic or syllabus into AI flashcard reels, 3D flip flashcards, interactive quizzes, and study comics with Aura Deck.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }
